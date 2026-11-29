@@ -234,8 +234,8 @@ private fun DrawScope.drawMihrab(g: MuridGeometry) {
     drawPath(arch(0f), SulukColors.Gold.copy(alpha = 0.32f), style = Stroke(g.unit * 0.006f))
     drawPath(arch(g.unit * 0.03f), SulukColors.Gold.copy(alpha = 0.14f), style = Stroke(g.unit * 0.003f))
     // Small Ka'ba glyph at the arch apex — the qibla direction.
-    val kw = g.unit * 0.05f
-    val ky = apexY + g.unit * 0.075f
+    val kw = g.unit * 0.042f
+    val ky = apexY + g.unit * 0.028f
     drawRect(Color(0xFF111111), topLeft = Offset(g.cx - kw / 2f, ky), size = Size(kw, kw * 0.9f))
     drawRect(SulukColors.Gold, topLeft = Offset(g.cx - kw / 2f, ky + kw * 0.22f), size = Size(kw, kw * 0.1f))
 }
@@ -289,11 +289,9 @@ private fun DrawScope.drawMurid(g: MuridGeometry) {
         }
         drawPath(arm, fold, style = foldStroke)
         // hands resting on the knees
-        drawCircle(
-            Color(0xFFE8C9A0).copy(alpha = 0.85f),
-            radius = g.headR * 0.32f,
-            center = Offset(g.cx + side * g.baseHalf * 0.62f, g.baseTop + (g.baseBottom - g.baseTop) * 0.22f),
-        )
+        val hand = Offset(g.cx + side * g.baseHalf * 0.62f, g.baseTop + (g.baseBottom - g.baseTop) * 0.22f)
+        drawCircle(Color(0xFFE8C9A0).copy(alpha = 0.9f), radius = g.headR * 0.27f, center = hand)
+        drawCircle(SulukColors.Gold.copy(alpha = 0.45f), radius = g.headR * 0.27f, center = hand, style = Stroke(g.unit * 0.0025f))
     }
     // knees line
     drawLine(fold, Offset(g.cx - g.baseHalf * 0.85f, g.baseBottom - (g.baseBottom - g.baseTop) * 0.12f), Offset(g.cx + g.baseHalf * 0.85f, g.baseBottom - (g.baseBottom - g.baseTop) * 0.12f), strokeWidth = g.unit * 0.003f)

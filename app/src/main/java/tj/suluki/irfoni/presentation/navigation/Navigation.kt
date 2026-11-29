@@ -2,6 +2,8 @@ package tj.suluki.irfoni.presentation.navigation
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
@@ -99,6 +101,7 @@ fun SulukNavHost() {
     SulukBackground {
         Scaffold(
             containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (showBottom) {
                     NavigationBar(containerColor = SulukColors.EmeraldNight.copy(alpha = 0.96f)) {
@@ -127,7 +130,9 @@ fun SulukNavHost() {
             NavHost(
                 navController = nav,
                 startDestination = Routes.HOME,
-                modifier = Modifier.padding(padding),
+                modifier = Modifier
+                    .padding(padding)
+                    .then(if (showBottom) Modifier else Modifier.navigationBarsPadding()),
                 enterTransition = { fadeIn() },
                 exitTransition = { fadeOut() },
             ) {
