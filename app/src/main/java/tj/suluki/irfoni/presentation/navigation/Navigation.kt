@@ -1,0 +1,184 @@
+package tj.suluki.irfoni.presentation.navigation
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import tj.suluki.irfoni.di.AppContainer
+import tj.suluki.irfoni.domain.model.Tariqa
+import tj.suluki.irfoni.presentation.components.SulukBackground
+import tj.suluki.irfoni.presentation.encyclopedia.ArticleScreen
+import tj.suluki.irfoni.presentation.encyclopedia.EncyclopediaScreen
+import tj.suluki.irfoni.presentation.home.HomeScreen
+import tj.suluki.irfoni.presentation.home.MoreScreen
+import tj.suluki.irfoni.presentation.journal.JournalEditScreen
+import tj.suluki.irfoni.presentation.journal.JournalScreen
+import tj.suluki.irfoni.presentation.lessons.LessonDetailScreen
+import tj.suluki.irfoni.presentation.lessons.LessonsScreen
+import tj.suluki.irfoni.presentation.prayers.KhatmScreen
+import tj.suluki.irfoni.presentation.prayers.PrayerCounterScreen
+import tj.suluki.irfoni.presentation.prayers.PrayersScreen
+import tj.suluki.irfoni.presentation.settings.SettingsScreen
+import tj.suluki.irfoni.presentation.tasbih.TasbihScreen
+import tj.suluki.irfoni.presentation.theme.SulukColors
+import tj.suluki.irfoni.presentation.wird.WirdScreen
+
+val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer not provided") }
+
+object Routes {
+    const val HOME = "home"
+    const val LESSONS = "lessons"
+    const val TASBIH = "tasbih"
+    const val ENCYCLOPEDIA = "encyclopedia"
+    const val MORE = "more"
+    const val PRAYERS = "prayers"
+    const val WIRD = "wird"
+    const val JOURNAL = "journal"
+    const val SETTINGS = "settings"
+
+    fun lesson(t: Tariqa, n: Int) = "lesson/${t.name}/$n"
+    fun tasbih(t: Tariqa, n: Int, mode: Int = 0) = "tasbih?t=${t.name}&n=$n&m=$mode"
+    fun article(id: String) = "article/$id"
+    fun prayer(id: String) = "prayer/$id"
+    fun khatm(id: String) = "khatm/$id"
+    fun journalEdit(id: Long) = "journal_edit/$id"
+}
+
+private data class TabItem(val route: String, val label: String, val icon: ImageVector)
+
+private val Tabs = listOf(
+    TabItem(Routes.HOME, "Асосӣ", Icons.Filled.Home),
+    TabItem(Routes.LESSONS, "Сабақҳо", Icons.Filled.AutoStories),
+    TabItem(Routes.TASBIH, "Зикр", Icons.Filled.SelfImprovement),
+    TabItem(Routes.ENCYCLOPEDIA, "Донишнома", Icons.Filled.Spa),
+    TabItem(Routes.MORE, "Дигар", Icons.Filled.Menu),
+)
+
+fun NavHostController.navigateTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+fun SulukNavHost() {
+    val nav = rememberNavController()
+    val backStack by nav.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route ?: Routes.HOME
+    val tabRoute = currentRoute.substringBefore("?")
+    val showBottom = Tabs.any { it.route == tabRoute }
+
+    SulukBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                if (showBottom) {
+                    NavigationBar(containerColor = SulukColors.EmeraldNight.copy(alpha = 0.96f)) {
+                        Tabs.forEach { tab ->
+                            NavigationBarItem(
+                                selected = tabRoute == tab.route,
+                                onClick = {
+                                    if (tab.route == Routes.TASBIH) nav.navigateTab(Routes.TASBIH)
+                                    else nav.navigateTab(tab.route)
+                                },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = SulukColors.EmeraldNight,
+                                    selectedTextColor = SulukColors.GoldLight,
+                                    indicatorColor = SulukColors.Gold,
+                                    unselectedIconColor = SulukColors.Muted,
+                                    unselectedTextColor = SulukColors.Muted,
+                                ),
+                            )
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            NavHost(
+                navController = nav,
+                startDestination = Routes.HOME,
+                modifier = Modifier.padding(padding),
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+            ) {
+                composable(Routes.HOME) { HomeScreen(nav) }
+                composable(Routes.LESSONS) { LessonsScreen(nav) }
+                composable(
+                    "lesson/{t}/{n}",
+                    arguments = listOf(
+                        navArgument("t") { type = NavType.StringType },
+                        navArgument("n") { type = NavType.IntType },
+                    ),
+                ) { entry ->
+                    val t = Tariqa.fromName(entry.arguments?.getString("t"))
+                    val n = entry.arguments?.getInt("n") ?: 1
+                    LessonDetailScreen(nav, t, n)
+                }
+                composable(
+                    "tasbih?t={t}&n={n}&m={m}",
+                    arguments = listOf(
+                        navArgument("t") { type = NavType.StringType; nullable = true; defaultValue = null },
+                        navArgument("n") { type = NavType.IntType; defaultValue = -1 },
+                        navArgument("m") { type = NavType.IntType; defaultValue = 0 },
+                    ),
+                ) { entry ->
+                    val tName = entry.arguments?.getString("t")
+                    val n = entry.arguments?.getInt("n") ?: -1
+                    val m = entry.arguments?.getInt("m") ?: 0
+                    TasbihScreen(nav, tName?.let { Tariqa.fromName(it) }, n, m)
+                }
+                composable(Routes.ENCYCLOPEDIA) { EncyclopediaScreen(nav) }
+                composable("article/{id}") { entry ->
+                    ArticleScreen(nav, entry.arguments?.getString("id") ?: "")
+                }
+                composable(Routes.MORE) { MoreScreen(nav) }
+                composable(Routes.PRAYERS) { PrayersScreen(nav) }
+                composable("prayer/{id}") { entry ->
+                    PrayerCounterScreen(nav, entry.arguments?.getString("id") ?: "")
+                }
+                composable("khatm/{id}") { entry ->
+                    KhatmScreen(nav, entry.arguments?.getString("id") ?: "")
+                }
+                composable(Routes.WIRD) { WirdScreen(nav) }
+                composable(Routes.JOURNAL) { JournalScreen(nav) }
+                composable(
+                    "journal_edit/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                ) { entry ->
+                    JournalEditScreen(nav, entry.arguments?.getLong("id") ?: 0L)
+                }
+                composable(Routes.SETTINGS) { SettingsScreen(nav) }
+            }
+        }
+    }
+}

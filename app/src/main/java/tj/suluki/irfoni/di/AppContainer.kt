@@ -1,0 +1,50 @@
+package tj.suluki.irfoni.di
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import tj.suluki.irfoni.data.local.db.AppDatabase
+import tj.suluki.irfoni.data.local.prefs.SettingsDataStore
+import tj.suluki.irfoni.data.repository.ContentRepositoryImpl
+import tj.suluki.irfoni.data.repository.JournalRepositoryImpl
+import tj.suluki.irfoni.data.repository.KhatmRepositoryImpl
+import tj.suluki.irfoni.data.repository.ProgressRepositoryImpl
+import tj.suluki.irfoni.data.repository.WirdRepositoryImpl
+import tj.suluki.irfoni.domain.model.AppSettings
+import tj.suluki.irfoni.domain.repository.ContentRepository
+import tj.suluki.irfoni.domain.repository.JournalRepository
+import tj.suluki.irfoni.domain.repository.KhatmRepository
+import tj.suluki.irfoni.domain.repository.ProgressRepository
+import tj.suluki.irfoni.domain.repository.SettingsRepository
+import tj.suluki.irfoni.domain.repository.WirdRepository
+import tj.suluki.irfoni.domain.usecase.ObserveTariqaProgressUseCase
+import tj.suluki.irfoni.domain.usecase.RecordZikrUseCase
+import tj.suluki.irfoni.domain.usecase.SearchEncyclopediaUseCase
+import tj.suluki.irfoni.util.FeedbackManager
+
+/** Manual dependency injection: one instance per process, created in [tj.suluki.irfoni.SulukApp]. */
+class AppContainer(context: Context) {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val database = AppDatabase.build(context)
+
+    val settingsRepository: SettingsRepository = SettingsDataStore(context.applicationContext)
+    val settings: StateFlow<AppSettings> =
+        settingsRepository.settings.stateIn(appScope, SharingStarted.Eagerly, AppSettings())
+
+    val contentRepository: ContentRepository = ContentRepositoryImpl()
+    val progressRepository: ProgressRepository = ProgressRepositoryImpl(database)
+    val wirdRepository: WirdRepository = WirdRepositoryImpl(database)
+    val journalRepository: JournalRepository = JournalRepositoryImpl(database)
+    val khatmRepository: KhatmRepository = KhatmRepositoryImpl(database)
+
+    val feedback = FeedbackManager(context.applicationContext, settings, appScope)
+
+    val recordZikr = RecordZikrUseCase(progressRepository)
+    val observeProgress = ObserveTariqaProgressUseCase(progressRepository)
+    val searchEncyclopedia = SearchEncyclopediaUseCase(contentRepository)
+}

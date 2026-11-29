@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gold eight-pointed star (Rub el Hizb style) with a crescent and a glowing heart point -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- soft halo -->
+    <path
+        android:fillColor="#22F2D16B"
+        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z" />
+    <!-- square 1 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFD4AF37"
+        android:strokeWidth="2.6"
+        android:pathData="M36,36 L72,36 L72,72 L36,72 Z" />
+    <!-- square 2 rotated 45 degrees -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFD4AF37"
+        android:strokeWidth="2.6"
+        android:pathData="M54,28.5 L79.5,54 L54,79.5 L28.5,54 Z" />
+    <!-- crescent -->
+    <path
+        android:fillColor="#FFF2D16B"
+        android:pathData="M58,40 A14,14 0 1,0 58,68 A18,18 0 0,1 58,40 Z" />
+    <!-- heart light -->
+    <path
+        android:fillColor="#FF7CF5B8"
+        android:pathData="M63,54 A3,3 0 1,1 62.99,54 Z" />
+</vector>

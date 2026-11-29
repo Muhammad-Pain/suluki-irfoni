@@ -1,0 +1,186 @@
+package tj.suluki.irfoni.presentation.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import kotlinx.coroutines.launch
+import tj.suluki.irfoni.BuildConfig
+import tj.suluki.irfoni.di.AppContainer
+import tj.suluki.irfoni.domain.model.AutoSpeed
+import tj.suluki.irfoni.domain.model.Tariqa
+import tj.suluki.irfoni.presentation.components.ArabicText
+import tj.suluki.irfoni.presentation.components.GoldCard
+import tj.suluki.irfoni.presentation.components.SectionTitle
+import tj.suluki.irfoni.presentation.components.SulukTopBar
+import tj.suluki.irfoni.presentation.theme.SulukColors
+import tj.suluki.irfoni.presentation.navigation.LocalAppContainer
+
+class SettingsViewModel(private val c: AppContainer) : ViewModel() {
+    val settings = c.settings
+    private val repo = c.settingsRepository
+
+    fun sound(v: Boolean) = viewModelScope.launch { repo.setSound(v) }
+    fun vibration(v: Boolean) = viewModelScope.launch { repo.setVibration(v) }
+    fun keepOn(v: Boolean) = viewModelScope.launch { repo.setKeepScreenOn(v) }
+    fun reading(v: Boolean) = viewModelScope.launch { repo.setShowReading(v) }
+    fun speed(v: AutoSpeed) = viewModelScope.launch { repo.setAutoSpeed(v) }
+    fun arabicScale(v: Float) = viewModelScope.launch { repo.setArabicScale(v) }
+    fun resetTariqa(t: Tariqa) = viewModelScope.launch { c.progressRepository.resetTariqa(t) }
+    fun testSound() = c.feedback.complete()
+}
+
+@Composable
+fun SettingsScreen(nav: NavHostController) {
+    val container = LocalAppContainer.current
+    val vm: SettingsViewModel = viewModel { SettingsViewModel(container) }
+    val s by vm.settings.collectAsStateWithLifecycle()
+    var resetTarget by remember { mutableStateOf<Tariqa?>(null) }
+
+    Column(Modifier.fillMaxSize()) {
+        SulukTopBar("Танзимот", onBack = { nav.popBackStack() })
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SectionTitle("Садо ва ларзиш")
+            GoldCard {
+                ToggleRow("Садои тасбеҳ ва зангӯла", "Садои нарми донаи тасбеҳ ва зангӯлаи анҷом (офлайн)", s.soundEnabled, { vm.sound(it) })
+                ToggleRow("Ларзиш (вибратсия)", "Ҳангоми ҳар зикр ва анҷоми ҳадаф", s.vibrationEnabled, { vm.vibration(it) })
+                ToggleRow("Экранро равшан нигоҳ доштан", "Дар вақти зикр ва муроқиба", s.keepScreenOn, { vm.keepOn(it) })
+                TextButton(onClick = { vm.testSound() }) { Text("Санҷиши садо", color = SulukColors.Gold) }
+            }
+
+            SectionTitle("Зикри худкор (муроқиба)")
+            GoldCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AutoSpeed.entries.forEach { sp ->
+                        FilterChip(
+                            selected = s.autoSpeed == sp,
+                            onClick = { vm.speed(sp) },
+                            label = { Text("${sp.title} · ${sp.intervalMs / 100 / 10.0} с") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = SulukColors.Emerald,
+                                labelColor = SulukColors.Muted,
+                                selectedContainerColor = SulukColors.Gold,
+                                selectedLabelColor = SulukColors.EmeraldNight,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            SectionTitle("Матни арабӣ")
+            GoldCard {
+                ArabicText("لَا إِلٰهَ إِلَّا اللّٰهُ", scale = s.arabicScale, size = 26f)
+                Slider(
+                    value = s.arabicScale,
+                    onValueChange = { vm.arabicScale(it) },
+                    valueRange = 0.8f..1.6f,
+                    colors = SliderDefaults.colors(thumbColor = SulukColors.Gold, activeTrackColor = SulukColors.Gold),
+                )
+                ToggleRow("Талаффуз бо ҳуруфи тоҷикӣ", "Зери матни арабӣ хониши он нишон дода шавад", s.showReading, { vm.reading(it) })
+            }
+
+            SectionTitle("Пешрафт")
+            GoldCard {
+                Text(
+                    "Ҳолати ибтидоӣ: Нақшбандия — то сабақи 24, Қодирия — то сабақи 5, Чиштия ва Суҳравардия — аз сабақи 1. " +
+                        "Бо барқарор кардан пешрафти силсила ба ҳамин ҳолат бармегардад.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SulukColors.Muted,
+                )
+                Spacer(Modifier.height(8.dp))
+                Tariqa.entries.forEach { t ->
+                    OutlinedButton(onClick = { resetTarget = t }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text("Барқарор кардани «${t.title}»", color = SulukColors.GoldLight)
+                    }
+                }
+            }
+
+            SectionTitle("Дар бораи барнома")
+            GoldCard {
+                Text("Сулуки Ирфонӣ · нусхаи ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
+                Text(
+                    "Барномаи 100% офлайн. Манбаъ: «Ҷалол-ул-қулуб» — вазоифи сулук ва тартиби Хатми Хоҷагон. " +
+                        "Ҳамаи маълумот танҳо дар телефони шумо нигоҳ дошта мешавад.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SulukColors.Muted,
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    resetTarget?.let { t ->
+        AlertDialog(
+            onDismissRequest = { resetTarget = null },
+            title = { Text("Барқарор кардани «${t.title}»?") },
+            text = { Text("Ҳамаи шумориш ва сабақҳои кушодаи ин силсила ба ҳолати ибтидоӣ бармегарданд.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.resetTariqa(t)
+                    resetTarget = null
+                }) { Text("Барқарор", color = SulukColors.Ruby) }
+            },
+            dismissButton = { TextButton(onClick = { resetTarget = null }) { Text("Бекор") } },
+            containerColor = SulukColors.Emerald,
+        )
+    }
+}
+
+@Composable
+private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = SulukColors.Ivory)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = SulukColors.EmeraldNight,
+                checkedTrackColor = SulukColors.Gold,
+            ),
+        )
+    }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="emerald_deep">#FF04241B</color>
+    <color name="emerald">#FF0B3D2E</color>
+    <color name="gold">#FFD4AF37</color>
+    <color name="ic_launcher_background">#FF06301F</color>
+
+    <style name="Theme.SulukiIrfoni" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/emerald_deep</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/gold</item>
+    </style>
+</resources>
