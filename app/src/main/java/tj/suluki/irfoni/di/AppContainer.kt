@@ -1,5 +1,12 @@
 package tj.suluki.irfoni.di
 
+import tj.suluki.irfoni.data.extra.ExtraStore
+import tj.suluki.irfoni.data.extra.FavoritesRepository
+import tj.suluki.irfoni.data.quran.QuranRepository
+import tj.suluki.irfoni.util.AmbientSound
+import tj.suluki.irfoni.util.BackupManager
+import tj.suluki.irfoni.util.QuranAudio
+
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,4 +54,13 @@ class AppContainer(context: Context) {
     val recordZikr = RecordZikrUseCase(progressRepository)
     val observeProgress = ObserveTariqaProgressUseCase(progressRepository)
     val searchEncyclopedia = SearchEncyclopediaUseCase(contentRepository)
+
+    // v2
+    val extra = ExtraStore(context.applicationContext)
+    val favorites = FavoritesRepository(database)
+    val quran = QuranRepository(context.applicationContext)
+    val quranAudio = QuranAudio(context.applicationContext, appScope)
+    val ambient = AmbientSound()
+    val backup = BackupManager(context.applicationContext, database)
+    val recentStats = database.statsDao().observeRecent(14)
 }

@@ -1,5 +1,19 @@
 package tj.suluki.irfoni.presentation.navigation
 
+import tj.suluki.irfoni.presentation.extra.CalendarScreen
+import tj.suluki.irfoni.presentation.extra.FavoritesScreen
+import tj.suluki.irfoni.presentation.extra.GlobalSearchScreen
+import tj.suluki.irfoni.presentation.extra.SheikhsScreen
+import tj.suluki.irfoni.presentation.namaz.NamazDetailScreen
+import tj.suluki.irfoni.presentation.namaz.NamazScreen
+import tj.suluki.irfoni.presentation.namaz.PrayerTimesScreen
+import tj.suluki.irfoni.presentation.quran.QuranIndexScreen
+import tj.suluki.irfoni.presentation.quran.SurahScreen
+import tj.suluki.irfoni.presentation.quran.TajwidScreen
+import tj.suluki.irfoni.presentation.zikr.DuasScreen
+import tj.suluki.irfoni.presentation.zikr.ZikrHubScreen
+import tj.suluki.irfoni.presentation.zikr.ZikrTableScreen
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.WindowInsets
@@ -63,6 +77,20 @@ object Routes {
     const val WIRD = "wird"
     const val JOURNAL = "journal"
     const val SETTINGS = "settings"
+    const val QURAN = "quran"
+    const val TAJWID = "tajwid"
+    const val NAMAZ = "namaz"
+    const val PRAYER_TIMES = "prayer_times"
+    const val DUAS = "duas"
+    const val ZIKR = "zikr"
+    const val SHEIKHS = "sheikhs"
+    const val CALENDAR = "calendar"
+    const val FAVORITES = "favorites"
+    const val SEARCH = "search"
+    const val ZIKR_TABLE = "zikr_table"
+
+    fun surah(n: Int, ayah: Int = 1) = "surah/$n?a=$ayah"
+    fun namaz(id: String) = "namaz/$id"
 
     fun lesson(t: Tariqa, n: Int) = "lesson/${t.name}/$n"
     fun tasbih(t: Tariqa, n: Int, mode: Int = 0) = "tasbih?t=${t.name}&n=$n&m=$mode"
@@ -77,8 +105,8 @@ private data class TabItem(val route: String, val label: String, val icon: Image
 private val Tabs = listOf(
     TabItem(Routes.HOME, "Асосӣ", Icons.Filled.Home),
     TabItem(Routes.LESSONS, "Сабақҳо", Icons.Filled.AutoStories),
-    TabItem(Routes.TASBIH, "Зикр", Icons.Filled.SelfImprovement),
-    TabItem(Routes.ENCYCLOPEDIA, "Донишнома", Icons.Filled.Spa),
+    TabItem(Routes.ZIKR, "Зикр", Icons.Filled.SelfImprovement),
+    TabItem(Routes.QURAN, "Қуръон", Icons.AutoMirrored.Filled.MenuBook),
     TabItem(Routes.MORE, "Дигар", Icons.Filled.Menu),
 )
 
@@ -108,10 +136,7 @@ fun SulukNavHost() {
                         Tabs.forEach { tab ->
                             NavigationBarItem(
                                 selected = tabRoute == tab.route,
-                                onClick = {
-                                    if (tab.route == Routes.TASBIH) nav.navigateTab(Routes.TASBIH)
-                                    else nav.navigateTab(tab.route)
-                                },
+                                onClick = { nav.navigateTab(tab.route) },
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
                                 label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 colors = NavigationBarItemDefaults.colors(
@@ -183,6 +208,27 @@ fun SulukNavHost() {
                     JournalEditScreen(nav, entry.arguments?.getLong("id") ?: 0L)
                 }
                 composable(Routes.SETTINGS) { SettingsScreen(nav) }
+                composable(Routes.QURAN) { QuranIndexScreen(nav) }
+                composable(
+                    "surah/{n}?a={a}",
+                    arguments = listOf(
+                        navArgument("n") { type = NavType.IntType },
+                        navArgument("a") { type = NavType.IntType; defaultValue = 1 },
+                    ),
+                ) { entry ->
+                    SurahScreen(nav, entry.arguments?.getInt("n") ?: 1, entry.arguments?.getInt("a") ?: 1)
+                }
+                composable(Routes.TAJWID) { TajwidScreen(nav) }
+                composable(Routes.NAMAZ) { NamazScreen(nav) }
+                composable("namaz/{id}") { entry -> NamazDetailScreen(nav, entry.arguments?.getString("id") ?: "") }
+                composable(Routes.PRAYER_TIMES) { PrayerTimesScreen(nav) }
+                composable(Routes.DUAS) { DuasScreen(nav) }
+                composable(Routes.ZIKR) { ZikrHubScreen(nav) }
+                composable(Routes.ZIKR_TABLE) { ZikrTableScreen(nav) }
+                composable(Routes.SHEIKHS) { SheikhsScreen(nav) }
+                composable(Routes.CALENDAR) { CalendarScreen(nav) }
+                composable(Routes.FAVORITES) { FavoritesScreen(nav) }
+                composable(Routes.SEARCH) { GlobalSearchScreen(nav) }
             }
         }
     }

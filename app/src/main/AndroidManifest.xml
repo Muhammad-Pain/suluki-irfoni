@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 100% offline: no INTERNET permission is requested. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Used only to stream or download Quran recitation on request; everything else works offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional: prayer times and qibla for the current location (city presets work without it). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
 
     <application
         android:name=".SulukApp"

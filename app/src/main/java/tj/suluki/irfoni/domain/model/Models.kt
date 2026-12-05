@@ -5,15 +5,16 @@ enum class Tariqa(
     val title: String,
     val arabicTitle: String,
     val founder: String,
-    val lessonCount: Int,
+    /** Lessons 1..coreCount form the basic path; the rank is measured on them. Later lessons are higher stations. */
+    val coreCount: Int,
     /** Lessons below this number start as completed; this lesson starts as the active one. */
     val defaultCurrent: Int,
     val accent: Long,
 ) {
-    NAQSHBANDI("Нақшбандия", "النقشبندية", "Ҳазрати Баҳоуддини Нақшбанд (қ.с.)", 36, 24, 0xFFD4AF37),
-    QADIRI("Қодирия", "القادرية", "Ҳазрати Шайх Абдулқодири Гелонӣ (р.)", 12, 5, 0xFF4FC3A1),
-    CHISHTI("Чиштия", "الچشتية", "Ҳазрати Хоҷа Муъинуддини Чиштӣ (р.)", 10, 1, 0xFFE39B5B),
-    SUHRAWARDI("Суҳравардия", "السهروردية", "Ҳазрати Шайх Шаҳобуддини Суҳравардӣ (р.)", 10, 1, 0xFF8FB8F0);
+    NAQSHBANDI("Нақшбандия", "النقشبندية", "Ҳазрати Баҳоуддини Нақшбанд (қ.с.)", 36, 1, 0xFFD4AF37),
+    QADIRI("Қодирия", "القادرية", "Ҳазрати Шайх Абдулқодири Гелонӣ (р.)", 44, 1, 0xFF4FC3A1),
+    CHISHTI("Чиштия", "الچشتية", "Ҳазрати Хоҷа Муъинуддини Чиштӣ (р.)", 20, 1, 0xFFE39B5B),
+    SUHRAWARDI("Суҳравардия", "السهروردية", "Ҳазрати Шайх Шаҳобуддини Суҳравардӣ (р.)", 19, 1, 0xFF8FB8F0);
 
     companion object {
         fun fromName(name: String?): Tariqa = entries.firstOrNull { it.name == name } ?: NAQSHBANDI
@@ -85,7 +86,15 @@ data class TariqaProgress(
     val states: List<LessonState>,
 ) {
     val completedCount: Int get() = states.count { it.completed }
-    val fraction: Float get() = if (states.isEmpty()) 0f else completedCount.toFloat() / states.size
+    private val core: List<LessonState> get() = states.filter { it.lesson.number <= tariqa.coreCount }
+    /** Share of the core path completed; the rank is based on this. */
+    val fraction: Float
+        get() {
+            val c = core
+            return if (c.isEmpty()) 0f else c.count { it.completed }.toFloat() / c.size
+        }
+    val coreCompleted: Int get() = states.count { it.completed && it.lesson.number <= tariqa.coreCount }
+    val highCompleted: Int get() = states.count { it.completed && it.lesson.number > tariqa.coreCount }
     val rank: Rank get() = Rank.forFraction(fraction)
     val current: LessonState?
         get() = states.firstOrNull { it.unlocked && !it.completed } ?: states.lastOrNull { it.unlocked }
@@ -104,6 +113,8 @@ data class PrayerItem(
     val origin: String,
     val purpose: String,
     val recommendedCount: Int,
+    /** Thematic group shown as a section header (e.g. "Шифо ва беморӣ"). */
+    val group: String = "",
 )
 
 data class KhatmStep(
@@ -136,6 +147,10 @@ enum class ArticleCategory(val title: String) {
     ADAB("Одоб"),
     PRACTICE("Амалия"),
     DUAS("Дуоҳо"),
+    PATH("Роҳи наздикӣ"),
+    NAMAZ("Намоз ва таҳорат"),
+    QURAN("Қуръон ва таҷвид"),
+    SHEIKHS("Машоих ва силсила"),
 }
 
 data class Article(
@@ -195,3 +210,49 @@ data class AppSettings(
 
 /** The states (аҳвол) a murid can tag a journal entry with. */
 val JournalStates = listOf("Хушӯъ", "Шавқ", "Қабз", "Баст", "Рӯё", "Ҳайрат", "Оромиш", "Гиря", "Муҳосаба")
+
+/** One of the 99 Beautiful Names. [count] follows the abjad value, as is customary among the masters. */
+data class AsmaName(
+    val n: Int,
+    val arabic: String,
+    val reading: String,
+    val meaning: String,
+    val count: Int,
+    val benefit: String,
+)
+
+enum class NamazKind(val title: String) {
+    FARD("Фарз"), WAJIB("Воҷиб"), SUNNAT_M("Суннати муаккада"), SUNNAT_G("Суннати ғайримуаккада"), NAFL("Нафл"), SPECIAL("Намозҳои махсус")
+}
+
+data class NamazType(
+    val id: String,
+    val kind: NamazKind,
+    val title: String,
+    val rakats: String,
+    val time: String,
+    val situation: String,
+    val surahs: String,
+    val niyyah: String,
+    val method: String,
+)
+
+data class NamazStep(
+    val title: String,
+    val arabic: String,
+    val reading: String,
+    val meaning: String,
+    val note: String = "",
+)
+
+data class SilsilaLink(val name: String, val years: String, val note: String = "")
+
+data class Silsila(val tariqa: Tariqa, val title: String, val intro: String, val links: List<SilsilaLink>)
+
+data class Sheikh(val name: String, val years: String, val place: String, val tariqa: String, val bio: String, val saying: String = "")
+
+data class ArabicLetter(val arabic: String, val name: String, val sound: String, val makhraj: String, val heavy: Boolean = false)
+
+data class TajwidLesson(val id: String, val title: String, val body: String, val examples: List<Pair<String, String>> = emptyList())
+
+data class HijriEvent(val month: Int, val day: Int, val title: String, val note: String)

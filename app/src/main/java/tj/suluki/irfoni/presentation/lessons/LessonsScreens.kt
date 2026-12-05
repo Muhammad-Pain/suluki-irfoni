@@ -2,6 +2,7 @@ package tj.suluki.irfoni.presentation.lessons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
@@ -41,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -93,6 +97,7 @@ fun LessonsScreen(nav: NavHostController) {
     val vm: LessonsViewModel = viewModel { LessonsViewModel(container) }
     val progress by vm.progress.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    var expanded by remember { mutableStateOf(setOf<String>()) }
 
     Column(Modifier.fillMaxSize()) {
         SulukTopBar("Сабақҳо")
@@ -127,20 +132,53 @@ fun LessonsScreen(nav: NavHostController) {
                     )
                 }
             }
-            var lastStage = ""
-            p.states.forEach { s ->
-                if (s.lesson.stage != lastStage) {
-                    lastStage = s.lesson.stage
-                    val stage = s.lesson.stage
-                    item(key = "stage_${s.lesson.number}") { SectionTitle(stage) }
+            val groups = p.states.groupBy { it.lesson.stage }
+            val currentStage = p.current?.lesson?.stage
+            groups.forEach { (stage, list) ->
+                val open = (stage in expanded) != (stage == currentStage)
+                val done = list.count { it.completed }
+                item(key = "stage_$stage") {
+                    StageHeader(stage, done, list.size, open) {
+                        expanded = if (stage in expanded) expanded - stage else expanded + stage
+                    }
                 }
-                item(key = "lesson_${s.lesson.number}") {
-                    LessonRow(s, isCurrent = p.current?.lesson?.number == s.lesson.number) {
-                        nav.navigate(Routes.lesson(p.tariqa, s.lesson.number))
+                if (open) {
+                    items(list, key = { "lesson_${it.lesson.number}" }) { s ->
+                        LessonRow(s, isCurrent = p.current?.lesson?.number == s.lesson.number) {
+                            nav.navigate(Routes.lesson(p.tariqa, s.lesson.number))
+                        }
                     }
                 }
             }
+            item {
+                OutlinedButton(onClick = { nav.navigate(Routes.ZIKR_TABLE) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Ҷадвал: кадом зикр дар кадом сабақ", color = SulukColors.GoldLight)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun StageHeader(stage: String, done: Int, total: Int, open: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .background(SulukColors.Gold.copy(alpha = 0.07f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stage, style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
+            Text("$done аз $total анҷом", style = MaterialTheme.typography.labelSmall, color = SulukColors.Muted)
+        }
+        Icon(
+            if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            contentDescription = if (open) "Пӯшидан" else "Кушодан",
+            tint = SulukColors.Gold,
+        )
     }
 }
 

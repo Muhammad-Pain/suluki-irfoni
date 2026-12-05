@@ -105,3 +105,18 @@ interface KhatmDao {
     @Query("DELETE FROM khatm_progress WHERE khatmId = :id")
     suspend fun delete(id: String)
 }
+
+@Dao
+interface FavoriteDao {
+    @Query("SELECT * FROM favorites ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<FavoriteEntity>>
+
+    @Query("SELECT id FROM favorites")
+    fun observeIds(): Flow<List<String>>
+
+    @Upsert
+    suspend fun upsert(entity: FavoriteEntity)
+
+    @Query("DELETE FROM favorites WHERE id = :id")
+    suspend fun delete(id: String)
+}

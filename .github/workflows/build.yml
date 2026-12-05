@@ -23,6 +23,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Keeps the same debug signing key between builds, so updates install over the old version.
+      - name: Restore stable signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: suluk-signing-keystore-v1
+
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -61,7 +68,8 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Сулуки Ирфонӣ v1.0.${{ github.run_number }}
           body: |
-            Барномаи офлайни «Сулуки Ирфонӣ» (Ҷалол-ул-қулуб).
+            «Сулуки Ирфонӣ» (Ҷалол-ул-қулуб) — сабақҳои пурраи чаҳор тариқат, Қуръон бо хониш ва тарҷумаи тоҷикӣ ва аудио,
+            ҳамаи намозҳо, вақти намоз ва қибла, дуоҳо, зикрҳо, 99 номи Аллоҳ, садоҳои муроқиба ва силсилаҳо.
             APK-ро зеркашӣ кунед ва дар телефони Android насб намоед.
           files: out/*.apk
           make_latest: true

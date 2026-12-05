@@ -61,3 +61,11 @@ data class DayDone(
     val date: String,
     val doneCount: Int,
 )
+
+@Entity(tableName = "favorites")
+data class FavoriteEntity(
+    @PrimaryKey val id: String,
+    val kind: String,
+    val title: String,
+    val createdAt: Long,
+)

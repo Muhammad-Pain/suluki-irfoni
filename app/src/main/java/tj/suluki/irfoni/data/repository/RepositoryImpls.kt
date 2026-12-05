@@ -46,11 +46,11 @@ class ContentRepositoryImpl : ContentRepository {
     override fun lessons(tariqa: Tariqa): List<Lesson> = ContentRegistry.lessons(tariqa)
     override fun lesson(tariqa: Tariqa, number: Int): Lesson? = ContentRegistry.lesson(tariqa, number)
     override fun duroods(): List<PrayerItem> = Duroods
-    override fun duas(): List<PrayerItem> = Duas
+    override fun duas(): List<PrayerItem> = ContentRegistry.allDuas
     override fun prayer(id: String): PrayerItem? = ContentRegistry.prayer(id)
     override fun khatms(): List<Khatm> = Khatms
     override fun khatm(id: String): Khatm? = ContentRegistry.khatm(id)
-    override fun articles(): List<Article> = EncyclopediaArticles
+    override fun articles(): List<Article> = ContentRegistry.allArticles
     override fun article(id: String): Article? = ContentRegistry.article(id)
     override fun wisdomOfDay(dayIndex: Int): String =
         DailyWisdom[((dayIndex % DailyWisdom.size) + DailyWisdom.size) % DailyWisdom.size]

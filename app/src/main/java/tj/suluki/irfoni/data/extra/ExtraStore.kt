@@ -1,0 +1,82 @@
+package tj.suluki.irfoni.data.extra
+
+import android.content.Context
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import tj.suluki.irfoni.data.local.db.AppDatabase
+import tj.suluki.irfoni.data.local.db.FavoriteEntity
+
+/** Settings added in v2 (Quran, prayer times, ambient sound). Small and synchronous, so SharedPreferences. */
+data class ExtraSettings(
+    val cityIndex: Int = 0,
+    val useGps: Boolean = false,
+    val gpsLat: Double = Double.NaN,
+    val gpsLng: Double = Double.NaN,
+    val reciter: String = "ar.alafasy",
+    val repeatEach: Int = 1,
+    val showArabic: Boolean = true,
+    val showReading: Boolean = true,
+    val showMeaning: Boolean = true,
+    val lastSurah: Int = 1,
+    val lastAyah: Int = 1,
+    val ambient: String = "NEY",
+    val ambientVolume: Float = 0.6f,
+    val hijriOffset: Int = 0,
+)
+
+class ExtraStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("suluk_extra", Context.MODE_PRIVATE)
+    private val _state = MutableStateFlow(read())
+    val state: StateFlow<ExtraSettings> = _state.asStateFlow()
+
+    private fun read() = ExtraSettings(
+        cityIndex = prefs.getInt("city", 0),
+        useGps = prefs.getBoolean("gps", false),
+        gpsLat = prefs.getFloat("gps_lat", Float.NaN).toDouble(),
+        gpsLng = prefs.getFloat("gps_lng", Float.NaN).toDouble(),
+        reciter = prefs.getString("reciter", "ar.alafasy") ?: "ar.alafasy",
+        repeatEach = prefs.getInt("repeat", 1),
+        showArabic = prefs.getBoolean("q_ar", true),
+        showReading = prefs.getBoolean("q_rd", true),
+        showMeaning = prefs.getBoolean("q_mn", true),
+        lastSurah = prefs.getInt("last_surah", 1),
+        lastAyah = prefs.getInt("last_ayah", 1),
+        ambient = prefs.getString("ambient", "NEY") ?: "NEY",
+        ambientVolume = prefs.getFloat("ambient_vol", 0.6f),
+        hijriOffset = prefs.getInt("hijri_offset", 0),
+    )
+
+    fun update(block: (ExtraSettings) -> ExtraSettings) {
+        val n = block(_state.value)
+        prefs.edit()
+            .putInt("city", n.cityIndex)
+            .putBoolean("gps", n.useGps)
+            .putFloat("gps_lat", n.gpsLat.toFloat())
+            .putFloat("gps_lng", n.gpsLng.toFloat())
+            .putString("reciter", n.reciter)
+            .putInt("repeat", n.repeatEach)
+            .putBoolean("q_ar", n.showArabic)
+            .putBoolean("q_rd", n.showReading)
+            .putBoolean("q_mn", n.showMeaning)
+            .putInt("last_surah", n.lastSurah)
+            .putInt("last_ayah", n.lastAyah)
+            .putString("ambient", n.ambient)
+            .putFloat("ambient_vol", n.ambientVolume)
+            .putInt("hijri_offset", n.hijriOffset)
+            .apply()
+        _state.value = n
+    }
+}
+
+class FavoritesRepository(db: AppDatabase) {
+    private val dao = db.favoriteDao()
+    val all: Flow<List<FavoriteEntity>> = dao.observeAll()
+    val ids: Flow<Set<String>> = dao.observeIds().map { it.toSet() }
+
+    suspend fun toggle(id: String, kind: String, title: String, isFavorite: Boolean) {
+        if (isFavorite) dao.delete(id) else dao.upsert(FavoriteEntity(id, kind, title, System.currentTimeMillis()))
+    }
+}

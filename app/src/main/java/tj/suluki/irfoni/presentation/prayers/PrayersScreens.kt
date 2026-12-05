@@ -220,7 +220,9 @@ fun PrayerCounterScreen(nav: NavHostController, id: String) {
     var count by rememberSaveable(id) { mutableIntStateOf(0) }
 
     Column(Modifier.fillMaxSize()) {
-        SulukTopBar(p?.title ?: "Шумориш", onBack = { nav.popBackStack() })
+        SulukTopBar(p?.title ?: "Шумориш", onBack = { nav.popBackStack() }, actions = {
+            if (p != null) tj.suluki.irfoni.presentation.components.FavoriteStar(p.id, "prayer", p.title)
+        })
         if (p == null) {
             EmptyState("Ёфт нашуд")
             return@Column
@@ -239,7 +241,16 @@ fun PrayerCounterScreen(nav: NavHostController, id: String) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text(p.meaning, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(p.meaning, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            if (p.purpose.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text("Кай ва чӣ гуна: ${p.purpose}", style = MaterialTheme.typography.bodySmall, color = SulukColors.GoldLight, modifier = Modifier.fillMaxWidth())
+            }
+            if (p.origin.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text("Манбаъ: ${p.origin}", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted, modifier = Modifier.fillMaxWidth())
+            }
+            Spacer(Modifier.height(8.dp))
         }
         Column(
             Modifier
@@ -247,9 +258,10 @@ fun PrayerCounterScreen(nav: NavHostController, id: String) {
                 .padding(bottom = 24.dp, top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BigCounter(count = count, target = p.recommendedCount, label = if (count >= p.recommendedCount) "Анҷом ✓" else "ламс кунед") {
+            val target = p.recommendedCount.coerceAtLeast(1)
+            BigCounter(count = count, target = target, label = if (count >= target) "Давр ${count / target} ✓" else "ламс кунед") {
                 count += 1
-                if (count == p.recommendedCount) container.feedback.complete() else container.feedback.tick()
+                if (count % target == 0) container.feedback.complete() else container.feedback.tick()
                 val w = wirdFor(p)
                 if (w != null) scope.launch { container.wirdRepository.increment(w, 100) }
             }

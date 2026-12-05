@@ -112,6 +112,9 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
         }
     }
 
+    LaunchedEffect(state.mode) { if (state.mode != TasbihMode.MURAQABA) container.ambient.stop() }
+    DisposableEffect(Unit) { onDispose { container.ambient.stop() } }
+
     val view = LocalView.current
     DisposableEffect(state.settings.keepScreenOn) {
         view.keepScreenOn = state.settings.keepScreenOn
@@ -140,6 +143,7 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
     Column(Modifier.fillMaxSize()) {
         SulukTopBar(
             title = "Зикр ва муроқиба",
+            onBack = { nav.popBackStack() },
             actions = {
                 IconButton(onClick = { showPicker = true }) {
                     Icon(Icons.Filled.AutoStories, contentDescription = "Интихоби сабақ", tint = SulukColors.Gold)
@@ -284,6 +288,8 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
                 }
             }
         }
+
+        if (state.mode == TasbihMode.MURAQABA) AmbientBar()
 
         // Controls
         Row(

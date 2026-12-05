@@ -69,7 +69,7 @@ fun EncyclopediaScreen(nav: NavHostController) {
     val results by vm.results.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
-        SulukTopBar("Донишнома — аз А то Я")
+        SulukTopBar("Донишнома — аз А то Я", onBack = { nav.popBackStack() })
         OutlinedTextField(
             value = query,
             onValueChange = { vm.query.value = it },
@@ -144,7 +144,9 @@ fun ArticleScreen(nav: NavHostController, id: String) {
     val article = container.contentRepository.article(id)
     val settings by container.settings.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        SulukTopBar(article?.category?.title ?: "Донишнома", onBack = { nav.popBackStack() })
+        SulukTopBar(article?.category?.title ?: "Донишнома", onBack = { nav.popBackStack() }, actions = {
+            if (article != null) tj.suluki.irfoni.presentation.components.FavoriteStar(article.id, "article", article.title)
+        })
         if (article == null) {
             EmptyState("Мақола ёфт нашуд")
             return@Column

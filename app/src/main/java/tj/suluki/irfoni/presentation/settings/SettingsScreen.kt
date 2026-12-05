@@ -131,6 +131,8 @@ fun SettingsScreen(nav: NavHostController) {
                 }
             }
 
+            BackupSection()
+
             SectionTitle("Дар бораи барнома")
             GoldCard {
                 Text("Сулуки Ирфонӣ · нусхаи ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
@@ -182,5 +184,49 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
                 checkedTrackColor = SulukColors.Gold,
             ),
         )
+    }
+}
+
+@Composable
+private fun BackupSection() {
+    val c = LocalAppContainer.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var message by remember { mutableStateOf<String?>(null) }
+    var audioBytes by remember { mutableStateOf(c.quranAudio.downloadedBytes()) }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            message = c.backup.export(uri).fold({ "Нусха сохта шуд: $it сатр нигоҳ дошта шуд." }, { "Хато: ${it.message}" })
+        }
+    }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            message = c.backup.restore(uri).fold(
+                { "Барқарор шуд: $it сатр. Барои пурра татбиқ шудан барномаро баставу аз нав кушоед." },
+                { "Хато: ${it.message}" },
+            )
+        }
+    }
+    SectionTitle("Нусхаи эҳтиётӣ")
+    GoldCard {
+        Text(
+            "Пешрафти сабақҳо, вирдҳо, дафтар, хатмҳо ва интихобшудаҳоро ба як файл нигоҳ доред. Пеш аз нав кардан ё насб кардани барнома дар телефони дигар нусха гиред ва баъд барқарор кунед.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SulukColors.Muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { exportLauncher.launch("suluki-irfoni-${java.time.LocalDate.now()}.json") }) { Text("Нусха гирифтан", color = SulukColors.Gold) }
+            TextButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Барқарор кардан", color = SulukColors.Gold) }
+        }
+        message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SulukColors.GoldLight) }
+    }
+    SectionTitle("Аудиои Қуръон")
+    GoldCard {
+        Text("Боргиришуда: ${"%.1f".format(audioBytes / 1048576.0)} МБ", style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
+        Text("Интернет танҳо барои шунидан ва боргирии аудиои Қуръон истифода мешавад; дигар ҳама бахшҳо пурра офлайнанд.", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
+        TextButton(onClick = { c.quranAudio.deleteAll(); audioBytes = 0L }) { Text("Тоза кардани аудио", color = SulukColors.Ruby) }
     }
 }
