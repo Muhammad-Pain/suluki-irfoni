@@ -225,7 +225,7 @@ fun HomeScreen(nav: NavHostController) {
                 Triple("Дуоҳо", Icons.Filled.FrontHand) { nav.navigate(Routes.DUAS) },
                 Triple("Тасбеҳ ва 99 ном", Icons.Filled.Grain) { nav.navigateTab(Routes.ZIKR) },
                 Triple("Муроқиба ва най", Icons.Filled.Visibility) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 2)) },
-                Triple("Дурӯду хатм", Icons.Filled.AutoAwesome) { nav.navigate(Routes.PRAYERS) },
+                Triple("Дуруду хатм", Icons.Filled.AutoAwesome) { nav.navigate(Routes.PRAYERS) },
                 Triple("Вирди ҳаррӯза", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
                 Triple("Роҳи наздикӣ", Icons.Filled.Route) { nav.navigate(Routes.article("path_faster")) },
                 Triple("Машоих ва силсила", Icons.Filled.AccountTree) { nav.navigate(Routes.SHEIKHS) },

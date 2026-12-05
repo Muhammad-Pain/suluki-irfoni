@@ -193,7 +193,7 @@ fun ZikrTableScreen(nav: NavHostController) {
             lessons.forEach { l ->
                 if (l.stage != last) {
                     last = l.stage
-                    item(key = "s_${l.stage}") { SectionTitle(l.stage) }
+                    item(key = "s_${l.number}") { SectionTitle(l.stage) }
                 }
                 item(key = "l_${l.number}") {
                     GoldCard(padding = 10.dp, onClick = { nav.navigate(Routes.lesson(tariqa, l.number)) }) {
