@@ -9,6 +9,8 @@ plugins {
 // Local builds without a keystore fall back to the debug key so they still install.
 val releaseKeystore = file("release.jks")
 val hasReleaseKey = releaseKeystore.exists() && System.getenv("KEYSTORE_PASSWORD") != null
+// CI without release secrets: a keystore kept in the Actions cache, so every build has the same signature.
+val ciKeystore = System.getenv("CI_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
 
 android {
     namespace = "tj.suluki.irfoni"
@@ -24,6 +26,14 @@ android {
     }
 
     signingConfigs {
+        if (ciKeystore != null) {
+            create("ci") {
+                storeFile = ciKeystore
+                storePassword = System.getenv("CI_KEYSTORE_PASSWORD") ?: "suluk-ci"
+                keyAlias = "suluk"
+                keyPassword = System.getenv("CI_KEYSTORE_PASSWORD") ?: "suluk-ci"
+            }
+        }
         if (hasReleaseKey) {
             create("release") {
                 storeFile = releaseKeystore
@@ -42,10 +52,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (hasReleaseKey) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = when {
+                hasReleaseKey -> signingConfigs.getByName("release")
+                ciKeystore != null -> signingConfigs.getByName("ci")
+                else -> signingConfigs.getByName("debug")
             }
         }
         debug {

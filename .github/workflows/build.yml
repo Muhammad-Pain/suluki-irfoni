@@ -23,12 +23,24 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Keeps the same debug signing key between builds, so updates install over the old version.
+      # Keeps the same signing key between builds, so each update installs over the previous version.
       - name: Restore stable signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: suluk-signing-keystore-v1
+          path: ~/suluk-keys
+          key: suluk-ci-keystore-v1
+
+      - name: Ensure stable signing key
+        run: |
+          mkdir -p ~/suluk-keys
+          if [ ! -f ~/suluk-keys/ci.keystore ]; then
+            keytool -genkeypair -keystore ~/suluk-keys/ci.keystore -storepass suluk-ci -keypass suluk-ci \
+              -alias suluk -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Suluki Irfoni, O=Suluk, C=TJ"
+            echo "New CI keystore created"
+          else
+            echo "CI keystore restored from cache"
+          fi
+          echo "CI_KEYSTORE=$HOME/suluk-keys/ci.keystore" >> "$GITHUB_ENV"
 
       - name: Decode signing key
         env:
