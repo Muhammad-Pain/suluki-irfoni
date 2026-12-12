@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.encyclopedia
 
+import tj.suluki.irfoni.presentation.components.ListenBar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -164,6 +165,8 @@ fun ArticleScreen(nav: NavHostController, id: String) {
                 Spacer(Modifier.height(12.dp))
                 GoldCard(highlight = true) {
                     ArabicText(article.arabic, scale = settings.arabicScale, size = 24f)
+                    Spacer(Modifier.height(8.dp))
+                    ListenBar(article.arabic, "art_${article.id}")
                 }
             }
             OrnamentDivider()

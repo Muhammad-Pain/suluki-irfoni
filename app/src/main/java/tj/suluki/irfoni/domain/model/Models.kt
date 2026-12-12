@@ -256,3 +256,43 @@ data class ArabicLetter(val arabic: String, val name: String, val sound: String,
 data class TajwidLesson(val id: String, val title: String, val body: String, val examples: List<Pair<String, String>> = emptyList())
 
 data class HijriEvent(val month: Int, val day: Int, val title: String, val note: String)
+
+data class RiteSection(
+    val title: String,
+    val text: String,
+    val arabic: String = "",
+    val reading: String = "",
+    val meaning: String = "",
+    val quran: String = ""
+)
+
+data class Rite(val id: String, val title: String, val summary: String, val sections: List<RiteSection>)
+
+/** One cell of the reading course: Arabic, Tajik reading, note; [say] overrides what TTS reads, [word] is a Quran word-audio key. */
+data class CourseItem(
+    val arabic: String,
+    val reading: String = "",
+    val note: String = "",
+    val say: String = "",
+    val word: String = "",
+    val mute: Boolean = false,
+)
+
+data class CourseBlock(
+    val title: String,
+    val text: String,
+    val columns: Int,
+    /** Quran reference for a "reciter" button under the block (e.g. "1:2"). */
+    val quran: String,
+    val items: List<CourseItem>,
+)
+
+data class CourseLesson(
+    val id: String,
+    val number: Int,
+    val title: String,
+    val goal: String,
+    val blocks: List<CourseBlock>,
+    val practice: String,
+    val quiz: Boolean,
+)

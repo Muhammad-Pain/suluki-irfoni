@@ -1,5 +1,10 @@
 package tj.suluki.irfoni.presentation.extra
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,11 +87,23 @@ fun SheikhsScreen(nav: NavHostController) {
                         Text(s.title, style = MaterialTheme.typography.titleLarge, color = SulukColors.GoldLight)
                         Spacer(Modifier.height(6.dp))
                         Text(s.intro, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Ба болои ҳар ном пахш кунед: кӣ буд, кай ва дар чӣ ҳол нисбат (мақом) гирифт ва ба кӣ супурд.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SulukColors.Gold,
+                        )
                     }
                     Spacer(Modifier.height(12.dp))
                 }
                 itemsIndexed(s.links) { i, l ->
-                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { nav.navigate(Routes.person(s.tariqa, i)) },
+                    ) {
                         Column(Modifier.width(34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 Modifier
@@ -111,6 +128,12 @@ fun SheikhsScreen(nav: NavHostController) {
                             if (l.years.isNotBlank()) Text(l.years, style = MaterialTheme.typography.labelMedium, color = SulukColors.Gold)
                             if (l.note.isNotBlank()) Text(l.note, style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
                         }
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Тарҷумаи ҳол",
+                            tint = SulukColors.GoldDim,
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                        )
                     }
                 }
                 item {
@@ -125,7 +148,8 @@ fun SheikhsScreen(nav: NavHostController) {
         } else {
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(Sheikhs, key = { it.name }) { sh ->
-                    GoldCard {
+                    val place = firstChainPlace(sh.name)
+                    GoldCard(onClick = place?.let { pl -> { nav.navigate(Routes.person(pl.first, pl.second)) } }) {
                         Text(sh.name, style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
                         Text("${sh.years} · ${sh.place} · ${sh.tariqa}", style = MaterialTheme.typography.labelMedium, color = SulukColors.Gold)
                         Spacer(Modifier.height(6.dp))

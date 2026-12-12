@@ -25,6 +25,11 @@ data class ExtraSettings(
     val ambient: String = "NEY",
     val ambientVolume: Float = 0.6f,
     val hijriOffset: Int = 0,
+    /** Arabic reading course: ids of finished lessons and best quiz score (percent). */
+    val courseDone: Set<String> = emptySet(),
+    val quizBest: Int = 0,
+    /** Text-to-speech speed for Arabic pronunciation, 0.4..1.2. */
+    val speechRate: Float = 0.85f,
 )
 
 class ExtraStore(context: Context) {
@@ -47,6 +52,9 @@ class ExtraStore(context: Context) {
         ambient = prefs.getString("ambient", "NEY") ?: "NEY",
         ambientVolume = prefs.getFloat("ambient_vol", 0.6f),
         hijriOffset = prefs.getInt("hijri_offset", 0),
+        courseDone = prefs.getStringSet("course_done", emptySet())?.toSet() ?: emptySet(),
+        quizBest = prefs.getInt("quiz_best", 0),
+        speechRate = prefs.getFloat("speech_rate", 0.85f),
     )
 
     fun update(block: (ExtraSettings) -> ExtraSettings) {
@@ -66,6 +74,9 @@ class ExtraStore(context: Context) {
             .putString("ambient", n.ambient)
             .putFloat("ambient_vol", n.ambientVolume)
             .putInt("hijri_offset", n.hijriOffset)
+            .putStringSet("course_done", HashSet(n.courseDone))
+            .putInt("quiz_best", n.quizBest)
+            .putFloat("speech_rate", n.speechRate)
             .apply()
         _state.value = n
     }

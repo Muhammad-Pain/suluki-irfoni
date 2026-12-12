@@ -1,5 +1,7 @@
 package tj.suluki.irfoni.presentation.quran
 
+import tj.suluki.irfoni.presentation.components.SpeakDot
+import tj.suluki.irfoni.data.content.CourseLessons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -376,9 +378,24 @@ private fun ToggleRow(title: String, value: Boolean, onChange: (Boolean) -> Unit
 fun TajwidScreen(nav: NavHostController) {
     val c = LocalAppContainer.current
     val settings by c.settings.collectAsStateWithLifecycle()
+    val extra by c.extra.state.collectAsStateWithLifecycle()
+    val speaking by c.speaker.speaking.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(0) }
+    val letterSay = remember {
+        CourseLessons.firstOrNull { it.id == "alphabet" }?.blocks?.firstOrNull()?.items.orEmpty().associate { it.arabic to it.say }
+    }
+    DisposableEffect(Unit) { onDispose { c.speaker.stop() } }
     Column(Modifier.fillMaxSize()) {
         SulukTopBar("Омӯзиши хондан", onBack = { nav.popBackStack() })
+        GoldCard(
+            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            onClick = { nav.navigate(Routes.COURSE) },
+            highlight = true,
+            padding = 12.dp,
+        ) {
+            Text("Нав омӯзанда ҳастед? → «Хондани арабӣ аз сифр»", style = MaterialTheme.typography.titleSmall, color = SulukColors.GoldLight)
+            Text("20 дарси кӯтоҳ бо овоз: алифбо, ҳаракатҳо, калимаҳо, Фотиҳа", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
+        }
         ChoiceChips(listOf(0, 1), tab, { if (it == 0) "Ҳарфҳо ва махраҷ" else "Дарсҳои таҷвид" }, { tab = it })
         if (tab == 0) {
             LazyVerticalGrid(
@@ -388,7 +405,12 @@ fun TajwidScreen(nav: NavHostController) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(ArabicLetters) { l ->
-                    GoldCard(padding = 12.dp, highlight = l.heavy) {
+                    val sid = "tj_letter_${l.arabic}"
+                    GoldCard(
+                        padding = 12.dp,
+                        highlight = l.heavy || speaking == sid,
+                        onClick = { if (speaking == sid) c.speaker.stop() else c.speaker.speak(letterSay[l.arabic] ?: l.arabic, sid, extra.speechRate) },
+                    ) {
                         Text(l.arabic, style = arabicStyle(settings.arabicScale, 40f))
                         Text(l.name, style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         Text("Садо: ${l.sound}", style = MaterialTheme.typography.bodySmall, color = SulukColors.Ivory)
@@ -407,9 +429,12 @@ fun TajwidScreen(nav: NavHostController) {
                         Text(t.title, style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
                         Spacer(Modifier.height(6.dp))
                         Text(t.body, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
-                        t.examples.forEach { (ar, rd) ->
+                        t.examples.forEachIndexed { ei, (ar, rd) ->
+                            val sid = "tj_${t.id}_$ei"
                             Spacer(Modifier.height(6.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                SpeakDot(speaking == sid) { if (speaking == sid) c.speaker.stop() else c.speaker.speak(ar, sid, extra.speechRate * 0.8f) }
+                                Spacer(Modifier.width(8.dp))
                                 Text(rd, style = MaterialTheme.typography.bodyMedium, color = SulukColors.GoldLight, modifier = Modifier.weight(1f))
                                 Text(ar, style = arabicStyle(settings.arabicScale, 22f).copy(textAlign = TextAlign.End), modifier = Modifier.weight(1f))
                             }

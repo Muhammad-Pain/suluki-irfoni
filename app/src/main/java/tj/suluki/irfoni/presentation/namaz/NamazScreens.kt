@@ -1,5 +1,9 @@
 package tj.suluki.irfoni.presentation.namaz
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
+import tj.suluki.irfoni.data.content.NamazStepRefs
+import tj.suluki.irfoni.presentation.components.ListenBar
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -131,6 +135,8 @@ fun NamazScreen(nav: NavHostController) {
                         Spacer(Modifier.height(6.dp))
                         ArabicText(s.arabic, scale = settings.arabicScale, size = 22f)
                         Spacer(Modifier.height(6.dp))
+                        ListenBar(s.arabic, "ns_${s.title}", NamazStepRefs.entries.firstOrNull { s.title.startsWith(it.key) }?.value ?: "")
+                        Spacer(Modifier.height(6.dp))
                         Text(s.reading, style = MaterialTheme.typography.bodyLarge, color = SulukColors.GoldLight)
                         Spacer(Modifier.height(4.dp))
                         Text(s.meaning, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
@@ -177,6 +183,27 @@ fun NamazDetailScreen(nav: NavHostController, id: String) {
             if (n.surahs.isNotBlank()) Section("Сураҳо", n.surahs)
             Section("Ният", n.niyyah)
             if (n.method.isNotBlank()) Section("Тартиб ва нуктаҳо", n.method)
+            val riteId = when (n.id) {
+                "jumua" -> "khutba_juma"
+                "eid" -> "khutba_eid"
+                "janaza" -> "janaza"
+                else -> null
+            }
+            if (riteId != null) {
+                Button(
+                    onClick = { nav.navigate(Routes.rite(riteId)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = SulukColors.Gold, contentColor = SulukColors.EmeraldNight),
+                ) {
+                    Text(
+                        when (riteId) {
+                            "khutba_juma" -> "Хутбаи ҷумъа: матн, хониш, маъно ва овоз"
+                            "khutba_eid" -> "Хутбаи ид: матн, хониш, маъно ва овоз"
+                            else -> "Ҷаноза ва дафн: аз аввал то охир"
+                        },
+                    )
+                }
+            }
             OutlinedButton(onClick = { nav.navigate(Routes.NAMAZ) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Тартиби намоз қадам ба қадам", color = SulukColors.GoldLight)
             }

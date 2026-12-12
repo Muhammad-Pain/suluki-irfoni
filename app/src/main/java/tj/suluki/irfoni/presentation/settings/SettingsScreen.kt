@@ -1,5 +1,7 @@
 package tj.suluki.irfoni.presentation.settings
 
+import tj.suluki.irfoni.presentation.components.SpeechHint
+import tj.suluki.irfoni.presentation.components.ListenBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -115,10 +117,13 @@ fun SettingsScreen(nav: NavHostController) {
                 ToggleRow("Талаффуз бо ҳуруфи тоҷикӣ", "Зери матни арабӣ хониши он нишон дода шавад", s.showReading, { vm.reading(it) })
             }
 
+            SectionTitle("Талаффузи арабӣ (овоз)")
+            SpeechSettings()
+
             SectionTitle("Пешрафт")
             GoldCard {
                 Text(
-                    "Ҳолати ибтидоӣ: Нақшбандия — то сабақи 24, Қодирия — то сабақи 5, Чиштия ва Суҳравардия — аз сабақи 1. " +
+                    "Ҳолати ибтидоӣ: ҳамаи тариқатҳо аз сабақи 1. " +
                         "Бо барқарор кардан пешрафти силсила ба ҳамин ҳолат бармегардад.",
                     style = MaterialTheme.typography.bodySmall,
                     color = SulukColors.Muted,
@@ -228,5 +233,28 @@ private fun BackupSection() {
         Text("Боргиришуда: ${"%.1f".format(audioBytes / 1048576.0)} МБ", style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
         Text("Интернет танҳо барои шунидан ва боргирии аудиои Қуръон истифода мешавад; дигар ҳама бахшҳо пурра офлайнанд.", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
         TextButton(onClick = { c.quranAudio.deleteAll(); audioBytes = 0L }) { Text("Тоза кардани аудио", color = SulukColors.Ruby) }
+    }
+}
+
+@Composable
+private fun SpeechSettings() {
+    val c = LocalAppContainer.current
+    val extra by c.extra.state.collectAsStateWithLifecycle()
+    GoldCard {
+        Text(
+            "Дуоҳо, зикрҳо ва дарсҳои хондан бо овози арабии телефон хонда мешаванд. Оятҳои Қуръон — бо овози қорӣ (интернет ё боргирӣ).",
+            style = MaterialTheme.typography.bodySmall,
+            color = SulukColors.Muted,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text("Суръат: ${"%.2f".format(extra.speechRate)}×", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold)
+        Slider(
+            value = extra.speechRate,
+            onValueChange = { v -> c.extra.update { it.copy(speechRate = v) } },
+            valueRange = 0.4f..1.2f,
+            colors = SliderDefaults.colors(thumbColor = SulukColors.Gold, activeTrackColor = SulukColors.Gold),
+        )
+        ListenBar("سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ، سُبْحَانَ اللّٰهِ الْعَظِيمِ", "settings_voice_test")
+        SpeechHint()
     }
 }

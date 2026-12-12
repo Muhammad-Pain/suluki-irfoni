@@ -6,6 +6,7 @@ import tj.suluki.irfoni.data.quran.QuranRepository
 import tj.suluki.irfoni.util.AmbientSound
 import tj.suluki.irfoni.util.BackupManager
 import tj.suluki.irfoni.util.QuranAudio
+import tj.suluki.irfoni.util.Speaker
 
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
@@ -63,4 +64,7 @@ class AppContainer(context: Context) {
     val ambient = AmbientSound()
     val backup = BackupManager(context.applicationContext, database)
     val recentStats = database.statsDao().observeRecent(14)
+
+    // v3: Arabic pronunciation (phone TTS + Quran word audio)
+    val speaker = Speaker(context.applicationContext)
 }

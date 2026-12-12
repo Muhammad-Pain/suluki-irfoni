@@ -102,6 +102,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
                 is Float -> { e.put("t", "f"); e.put("v", v.toDouble()) }
                 is Boolean -> { e.put("t", "b"); e.put("v", v) }
                 is String -> { e.put("t", "s"); e.put("v", v) }
+                is Set<*> -> { e.put("t", "ss"); e.put("v", org.json.JSONArray(v.filterIsInstance<String>())) }
                 else -> return@forEach
             }
             o.put(k, e)
@@ -121,6 +122,10 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
                 "f" -> ed.putFloat(k, e.getDouble("v").toFloat())
                 "b" -> ed.putBoolean(k, e.getBoolean("v"))
                 "s" -> ed.putString(k, e.getString("v"))
+                "ss" -> {
+                    val arr = e.getJSONArray("v")
+                    ed.putStringSet(k, (0 until arr.length()).map { arr.getString(it) }.toSet())
+                }
             }
         }
         ed.apply()

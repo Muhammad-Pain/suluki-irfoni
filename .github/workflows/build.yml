@@ -53,6 +53,24 @@ jobs:
             echo "No KEYSTORE_BASE64 secret: building with the debug key"
           fi
 
+      # Real reciter audio for the Arabic reading course (Fatiha, short surahs, muqatta'at), bundled so it works offline.
+      # Best effort: a clip that cannot be fetched falls back to streaming or the phone's Arabic voice in the app.
+      - name: Bundle word-by-word Quran audio
+        run: |
+          mkdir -p app/src/main/assets/wbw
+          ok=0; fail=0
+          while read -r k; do
+            [ -z "$k" ] && continue
+            f="app/src/main/assets/wbw/$k.mp3"
+            if curl -sfL --retry 2 --max-time 25 -o "$f" "https://audio.qurancdn.com/wbw/$k.mp3" && [ "$(stat -c%s "$f")" -gt 800 ]; then
+              ok=$((ok+1))
+            else
+              rm -f "$f"; fail=$((fail+1)); echo "missing: $k"
+            fi
+          done < app/wbw-list.txt
+          echo "word audio bundled: ok=$ok fail=$fail"
+          du -sh app/src/main/assets/wbw || true
+
       - name: Build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -81,7 +99,9 @@ jobs:
           name: Сулуки Ирфонӣ v1.0.${{ github.run_number }}
           body: |
             «Сулуки Ирфонӣ» (Ҷалол-ул-қулуб) — сабақҳои пурраи чаҳор тариқат, Қуръон бо хониш ва тарҷумаи тоҷикӣ ва аудио,
-            ҳамаи намозҳо, вақти намоз ва қибла, дуоҳо, зикрҳо, 99 номи Аллоҳ, садоҳои муроқиба ва силсилаҳо.
+            ҳамаи намозҳо, вақти намоз ва қибла, дуоҳо ва зикрҳо бо талаффуз (овоз), 99 номи Аллоҳ, садоҳои муроқиба,
+            силсилаҳо бо тарҷумаи ҳоли ҳар бузург, хутбаи ҷумъа ва ид, никоҳ ва маросим, ҳисобкунаки закот
+            ва курси «Хондани арабӣ аз сифр» бо овоз ва санҷиш.
             APK-ро зеркашӣ кунед ва дар телефони Android насб намоед.
           files: out/*.apk
           make_latest: true

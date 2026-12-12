@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.lessons
 
+import tj.suluki.irfoni.presentation.components.ListenBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -298,6 +299,8 @@ fun LessonDetailScreen(nav: NavHostController, tariqa: Tariqa, number: Int) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                Spacer(Modifier.height(8.dp))
+                ListenBar(lesson.arabic, "lesson_${lesson.tariqa.name}_${lesson.number}")
             }
             GoldCard {
                 Text("Нияти муроқиба", style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)

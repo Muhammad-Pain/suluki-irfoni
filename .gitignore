@@ -11,3 +11,6 @@
 *.jks
 *.keystore
 /out/
+
+# Fetched in CI (word-by-word Quran audio)
+app/src/main/assets/wbw/

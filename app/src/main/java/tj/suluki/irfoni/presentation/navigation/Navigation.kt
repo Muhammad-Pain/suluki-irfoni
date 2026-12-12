@@ -1,5 +1,12 @@
 package tj.suluki.irfoni.presentation.navigation
 
+import tj.suluki.irfoni.presentation.course.CourseQuizScreen
+import tj.suluki.irfoni.presentation.course.CourseLessonScreen
+import tj.suluki.irfoni.presentation.course.CourseScreen
+import tj.suluki.irfoni.presentation.rites.ZakatScreen
+import tj.suluki.irfoni.presentation.rites.RiteScreen
+import tj.suluki.irfoni.presentation.rites.RitesScreen
+import tj.suluki.irfoni.presentation.extra.PersonScreen
 import tj.suluki.irfoni.presentation.extra.CalendarScreen
 import tj.suluki.irfoni.presentation.extra.FavoritesScreen
 import tj.suluki.irfoni.presentation.extra.GlobalSearchScreen
@@ -91,6 +98,13 @@ object Routes {
 
     fun surah(n: Int, ayah: Int = 1) = "surah/$n?a=$ayah"
     fun namaz(id: String) = "namaz/$id"
+    fun person(t: Tariqa, i: Int) = "person/${t.name}/$i"
+    fun rite(id: String) = "rite/$id"
+    fun courseLesson(id: String) = "course/$id"
+    const val RITES = "rites"
+    const val ZAKAT = "zakat"
+    const val COURSE = "course"
+    const val COURSE_QUIZ = "course_quiz"
 
     fun lesson(t: Tariqa, n: Int) = "lesson/${t.name}/$n"
     fun tasbih(t: Tariqa, n: Int, mode: Int = 0) = "tasbih?t=${t.name}&n=$n&m=$mode"
@@ -226,6 +240,21 @@ fun SulukNavHost() {
                 composable(Routes.ZIKR) { ZikrHubScreen(nav) }
                 composable(Routes.ZIKR_TABLE) { ZikrTableScreen(nav) }
                 composable(Routes.SHEIKHS) { SheikhsScreen(nav) }
+                composable(
+                    "person/{t}/{i}",
+                    arguments = listOf(
+                        navArgument("t") { type = NavType.StringType },
+                        navArgument("i") { type = NavType.IntType },
+                    ),
+                ) { entry ->
+                    PersonScreen(nav, Tariqa.fromName(entry.arguments?.getString("t")), entry.arguments?.getInt("i") ?: 0)
+                }
+                composable(Routes.RITES) { RitesScreen(nav) }
+                composable("rite/{id}") { entry -> RiteScreen(nav, entry.arguments?.getString("id") ?: "") }
+                composable(Routes.ZAKAT) { ZakatScreen(nav) }
+                composable(Routes.COURSE) { CourseScreen(nav) }
+                composable("course/{id}") { entry -> CourseLessonScreen(nav, entry.arguments?.getString("id") ?: "") }
+                composable(Routes.COURSE_QUIZ) { CourseQuizScreen(nav) }
                 composable(Routes.CALENDAR) { CalendarScreen(nav) }
                 composable(Routes.FAVORITES) { FavoritesScreen(nav) }
                 composable(Routes.SEARCH) { GlobalSearchScreen(nav) }

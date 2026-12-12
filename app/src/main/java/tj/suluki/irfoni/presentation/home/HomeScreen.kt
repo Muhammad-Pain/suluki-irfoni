@@ -1,5 +1,8 @@
 package tj.suluki.irfoni.presentation.home
 
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -220,7 +223,9 @@ fun HomeScreen(nav: NavHostController) {
             val currentNumber = progress?.current?.lesson?.number ?: 1
             val tiles = listOf(
                 Triple("Қуръон", Icons.AutoMirrored.Filled.MenuBook) { nav.navigateTab(Routes.QURAN) },
+                Triple("Хондани арабӣ", Icons.Filled.Translate) { nav.navigate(Routes.COURSE) },
                 Triple("Намоз", Icons.Filled.Mosque) { nav.navigate(Routes.NAMAZ) },
+                Triple("Хутба, никоҳ, маросим", Icons.Filled.Celebration) { nav.navigate(Routes.RITES) },
                 Triple("Вақти намоз ва қибла", Icons.Filled.Explore) { nav.navigate(Routes.PRAYER_TIMES) },
                 Triple("Дуоҳо", Icons.Filled.FrontHand) { nav.navigate(Routes.DUAS) },
                 Triple("Тасбеҳ ва 99 ном", Icons.Filled.Grain) { nav.navigateTab(Routes.ZIKR) },
@@ -330,7 +335,10 @@ fun MoreScreen(nav: NavHostController) {
             Entry("Вақти намоз ва қибла", "Шаҳр ё GPS, компаси қибла", Icons.Filled.Explore) { nav.navigate(Routes.PRAYER_TIMES) },
             Entry("Дуоҳо", "Шифо, кушоиш, сафар, илм, ҳифз…", Icons.Filled.FrontHand) { nav.navigate(Routes.DUAS) },
             Entry("Дурудҳо ва хатмҳо", "Хатми Хоҷагон ва дигар хатмҳо", Icons.Filled.AutoAwesome) { nav.navigate(Routes.PRAYERS) },
+            Entry("Хондани арабӣ аз сифр", "Алифбо то Фотиҳа — бо овоз ва санҷиш", Icons.Filled.Translate) { nav.navigate(Routes.COURSE) },
             Entry("Омӯзиши Қуръон", "Ҳарфҳо, махраҷ ва таҷвид", Icons.Filled.School) { nav.navigate(Routes.TAJWID) },
+            Entry("Хутба, никоҳ ва маросим", "Ҷумъа, ид, никоҳ, таваллуд, ҷаноза, закот, қурбонӣ", Icons.Filled.Celebration) { nav.navigate(Routes.RITES) },
+            Entry("Ҳисобкунаки закот", "Нисоб ва 2,5% — худкор", Icons.Filled.Calculate) { nav.navigate(Routes.ZAKAT) },
         ),
         "Сулук" to listOf(
             Entry("Роҳи наздикӣ ва вазифаи ҳаррӯза", "Чӣ гуна зудтар ба Ҳақ расид", Icons.Filled.Route) { nav.navigate(Routes.article("path_faster")) },

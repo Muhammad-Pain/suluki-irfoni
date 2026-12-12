@@ -1,5 +1,7 @@
 package tj.suluki.irfoni.presentation.prayers
 
+import tj.suluki.irfoni.data.content.QuranRefs
+import tj.suluki.irfoni.presentation.components.ListenBar
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -239,6 +241,8 @@ fun PrayerCounterScreen(nav: NavHostController, id: String) {
                     Spacer(Modifier.height(8.dp))
                     Text(p.reading, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
+                Spacer(Modifier.height(10.dp))
+                ListenBar(p.arabic, p.id, QuranRefs[p.id] ?: "")
             }
             Spacer(Modifier.height(10.dp))
             Text(p.meaning, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -405,6 +409,8 @@ fun KhatmScreen(nav: NavHostController, id: String) {
                 Spacer(Modifier.height(6.dp))
                 Text(step.reading, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
+            Spacer(Modifier.height(8.dp))
+            ListenBar(step.arabic, "khatm_step_$stepIndex")
         }
         Column(
             Modifier
