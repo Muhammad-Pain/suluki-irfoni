@@ -268,7 +268,7 @@ data class RiteSection(
 
 data class Rite(val id: String, val title: String, val summary: String, val sections: List<RiteSection>)
 
-/** One cell of the reading course: Arabic, Tajik reading, note; [say] overrides what TTS reads, [word] is a Quran word-audio key. */
+/** One cell of the reading course: Arabic, Tajik reading, note; [say] overrides what TTS reads, [word] holds Quran word-audio keys (space-separated). */
 data class CourseItem(
     val arabic: String,
     val reading: String = "",
@@ -276,6 +276,8 @@ data class CourseItem(
     val say: String = "",
     val word: String = "",
     val mute: Boolean = false,
+    /** Traditional «ҳиҷо» spelling (Muallimi Soni), e.g. «Хо-забар · Лом-забар · Қоф-забар». */
+    val hijo: String = "",
 )
 
 data class CourseBlock(

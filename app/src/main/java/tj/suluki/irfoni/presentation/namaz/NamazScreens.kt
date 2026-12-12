@@ -1,5 +1,17 @@
 package tj.suluki.irfoni.presentation.namaz
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
+import java.time.temporal.ChronoField
+import tj.suluki.irfoni.presentation.extra.hijriToday
+import tj.suluki.irfoni.data.content.ContentRegistry
+import tj.suluki.irfoni.presentation.components.sulukChipColors
+import tj.suluki.irfoni.util.PrayerAlarms
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.NotificationsActive
+import android.os.Build
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import tj.suluki.irfoni.data.content.NamazStepRefs
@@ -322,6 +334,11 @@ fun PrayerTimesScreen(nav: NavHostController) {
                 gpsMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SulukColors.Ruby) }
             }
 
+            val hijri = remember(today, extra.hijriOffset) { hijriToday(extra.hijriOffset) }
+            if (hijri.get(ChronoField.MONTH_OF_YEAR) == 9) RamadanCard(times)
+
+            ReminderCard()
+
             QiblaCard(place)
 
             SectionTitle("Ҳафтаи оянда")
@@ -468,5 +485,117 @@ private fun QiblaCard(place: Place) {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+
+@Composable
+private fun RamadanCard(times: DayTimes) {
+    val iftar = ContentRegistry.prayer("rm_iftar")
+    GoldCard(highlight = true) {
+        Text("Рамазон муборак", style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Саҳарӣ то", style = MaterialTheme.typography.labelMedium, color = SulukColors.Muted)
+                Text(times.fajr.format(HM), style = MaterialTheme.typography.headlineSmall, color = SulukColors.Ivory, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Ифтор", style = MaterialTheme.typography.labelMedium, color = SulukColors.Muted)
+                Text(times.maghrib.format(HM), style = MaterialTheme.typography.headlineSmall, color = SulukColors.Ivory, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(
+            "Саҳарӣ пеш аз азони бомдод бас мешавад (беҳтар 5–10 дақиқа пештар). Ифтор — баъди фурӯ рафтани офтоб.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SulukColors.Muted,
+        )
+        if (iftar != null) {
+            Spacer(Modifier.height(8.dp))
+            Text("Дуои ифтор", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold)
+            ArabicText(iftar.arabic, size = 20f)
+            Text(iftar.reading, style = MaterialTheme.typography.bodyMedium, color = SulukColors.GoldLight)
+            ListenBar(iftar.arabic, iftar.id)
+        }
+    }
+}
+
+@Composable
+private fun ReminderCard() {
+    val c = LocalAppContainer.current
+    val context = LocalContext.current
+    val extra by c.extra.state.collectAsStateWithLifecycle()
+    var denied by remember { mutableStateOf(false) }
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        denied = !ok
+        PrayerAlarms.schedule(context)
+    }
+    // Reschedule whenever the settings or the place change.
+    LaunchedEffect(extra.notifyPrayers, extra.notifyBefore, extra.notifyFriday, extra.cityIndex, extra.useGps, extra.gpsLat, extra.gpsLng) {
+        PrayerAlarms.schedule(context)
+    }
+    fun askIfNeeded() {
+        PrayerAlarms.ensureChannel(context)
+        if (!PrayerAlarms.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    GoldCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = SulukColors.GoldLight, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Огоҳии вақти намоз", style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
+        }
+        Text(
+            "Барои кадом намозҳо огоҳ кунем? Огоҳӣ бе интернет кор мекунад.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SulukColors.Muted,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PrayerAlarms.Keys.forEach { k ->
+                val on = k in extra.notifyPrayers
+                FilterChip(
+                    selected = on,
+                    onClick = {
+                        if (!on) askIfNeeded()
+                        c.extra.update { it.copy(notifyPrayers = if (on) it.notifyPrayers - k else it.notifyPrayers + k) }
+                    },
+                    label = { Text(PrayerAlarms.Names[k] ?: k, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                    colors = sulukChipColors(),
+                )
+            }
+        }
+        Text("Пеш аз вақт", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(0, 5, 10, 15, 30).forEach { m ->
+                FilterChip(
+                    selected = extra.notifyBefore == m,
+                    onClick = { c.extra.update { it.copy(notifyBefore = m) } },
+                    label = { Text(if (m == 0) "Сари вақт" else "$m дақ.") },
+                    colors = sulukChipColors(),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Ёдрасии рӯзи ҷумъа", style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
+                Text("Ҷумъа соати 8:00 — ғусл, сураи Каҳф, салавот", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
+            }
+            Switch(
+                checked = extra.notifyFriday,
+                onCheckedChange = { v ->
+                    if (v) askIfNeeded()
+                    c.extra.update { it.copy(notifyFriday = v) }
+                },
+                colors = SwitchDefaults.colors(checkedThumbColor = SulukColors.EmeraldNight, checkedTrackColor = SulukColors.Gold),
+            )
+        }
+        if (denied || ((extra.notifyPrayers.isNotEmpty() || extra.notifyFriday) && !PrayerAlarms.canNotify(context))) {
+            Text(
+                "Иҷозати огоҳиномаҳо дода нашуд. Дар танзимоти телефон → Барномаҳо → «Сулуки Ирфонӣ» → Огоҳиномаҳоро фаъол кунед.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SulukColors.Ruby,
+            )
+        }
     }
 }

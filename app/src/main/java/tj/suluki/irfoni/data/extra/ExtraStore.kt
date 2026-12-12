@@ -30,6 +30,14 @@ data class ExtraSettings(
     val quizBest: Int = 0,
     /** Text-to-speech speed for Arabic pronunciation, 0.4..1.2. */
     val speechRate: Float = 0.85f,
+    /** Reciter for listen buttons in duas, namaz and the reading course (teacher recitation by default). */
+    val learnReciter: String = tj.suluki.irfoni.util.TEACHER_RECITER,
+    /** Chosen Arabic TTS voice name ("" = best available). */
+    val ttsVoice: String = "",
+    /** Prayer reminders: enabled prayers (fajr, dhuhr, asr, maghrib, isha), minutes before, Friday reminder. */
+    val notifyPrayers: Set<String> = emptySet(),
+    val notifyBefore: Int = 0,
+    val notifyFriday: Boolean = false,
 )
 
 class ExtraStore(context: Context) {
@@ -55,6 +63,11 @@ class ExtraStore(context: Context) {
         courseDone = prefs.getStringSet("course_done", emptySet())?.toSet() ?: emptySet(),
         quizBest = prefs.getInt("quiz_best", 0),
         speechRate = prefs.getFloat("speech_rate", 0.85f),
+        learnReciter = prefs.getString("learn_reciter", null) ?: tj.suluki.irfoni.util.TEACHER_RECITER,
+        ttsVoice = prefs.getString("tts_voice", "") ?: "",
+        notifyPrayers = prefs.getStringSet("notify_prayers", emptySet())?.toSet() ?: emptySet(),
+        notifyBefore = prefs.getInt("notify_before", 0),
+        notifyFriday = prefs.getBoolean("notify_friday", false),
     )
 
     fun update(block: (ExtraSettings) -> ExtraSettings) {
@@ -77,6 +90,11 @@ class ExtraStore(context: Context) {
             .putStringSet("course_done", HashSet(n.courseDone))
             .putInt("quiz_best", n.quizBest)
             .putFloat("speech_rate", n.speechRate)
+            .putString("learn_reciter", n.learnReciter)
+            .putString("tts_voice", n.ttsVoice)
+            .putStringSet("notify_prayers", HashSet(n.notifyPrayers))
+            .putInt("notify_before", n.notifyBefore)
+            .putBoolean("notify_friday", n.notifyFriday)
             .apply()
         _state.value = n
     }

@@ -1,5 +1,7 @@
 package tj.suluki.irfoni.presentation.course
 
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -326,17 +328,21 @@ private fun BlockView(b: CourseBlock, blockId: String, speaking: String?, baseRa
                 }
             }
             val speakable = b.items.filter { !it.mute && it.word.isBlank() && hasLetters(it.say.ifBlank { it.arabic }) }
-            if (b.quran.isBlank() && speakable.size >= 3) {
+            val wordKeys = b.items.filter { !it.mute }.flatMap { it.word.split(' ') }.filter { it.isNotBlank() }
+            val useQori = wordKeys.size >= 3
+            if (b.quran.isBlank() && (useQori || speakable.size >= 3)) {
                 val allId = "${blockId}_all"
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     ListenPill(
                         if (speaking == allId) Icons.Filled.Stop else Icons.AutoMirrored.Filled.PlaylistPlay,
-                        if (speaking == allId) "Қатъ" else "Ҳамаашро паси ҳам",
+                        if (speaking == allId) "Қатъ" else if (useQori) "Ҳамаашро паси ҳам (қорӣ)" else "Ҳамаашро паси ҳам",
                         active = speaking == allId,
                     ) {
                         if (speaking == allId) {
                             c.speaker.stop()
+                        } else if (useQori) {
+                            c.speaker.playWords(wordKeys, b.items.joinToString("، ") { it.arabic }, allId, baseRate)
                         } else {
                             c.speaker.speak(speakable.joinToString("، ") { it.say.ifBlank { it.arabic } }, allId, baseRate * 0.85f)
                         }
@@ -378,10 +384,21 @@ private fun ItemCell(it: CourseItem, cols: Int, active: Boolean, modifier: Modif
         if (it.note.isNotBlank()) {
             Text(it.note, style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
+        if (it.hijo.isNotBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                it.hijo,
+                style = MaterialTheme.typography.labelSmall,
+                fontStyle = FontStyle.Italic,
+                color = SulukColors.Gold.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (canPlay && cols <= 3) {
             Spacer(Modifier.height(2.dp))
             Icon(
-                if (active) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                if (active) Icons.Filled.Stop else if (it.word.isNotBlank()) Icons.Filled.Mic else Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = null,
                 tint = if (active) SulukColors.Gold else SulukColors.GoldDim,
                 modifier = Modifier.size(14.dp),
@@ -405,7 +422,7 @@ private val letterPool: List<CourseItem> by lazy {
 private val readGroups: List<List<CourseItem>> by lazy {
     CourseLessons.filter { it.quiz && it.id != "alphabet" && it.id != "similar" }.map { l ->
         l.blocks.flatMap { it.items }.filter { i ->
-            !i.mute && i.reading.isNotBlank() && i.word.isBlank() && '←' !in i.arabic && i.arabic.length <= 14 && hasLetters(i.arabic)
+            !i.mute && i.reading.isNotBlank() && '←' !in i.arabic && ' ' !in i.arabic.trim() && i.arabic.length <= 14 && hasLetters(i.arabic)
         }
     }.filter { it.size >= 4 }
 }
@@ -446,8 +463,13 @@ fun CourseQuizScreen(nav: NavHostController) {
         picked = -1
     }
 
+    fun hear(item: CourseItem, id: String, rate: Float) {
+        if (item.word.isNotBlank()) c.speaker.playWord(item.word, item.say.ifBlank { item.arabic }, id, rate)
+        else c.speaker.speak(item.say.ifBlank { item.arabic }, id, rate)
+    }
+
     LaunchedEffect(mode, round, qIndex) {
-        if (mode == 2 && q != null) c.speaker.speak(q.prompt.say.ifBlank { q.prompt.arabic }, "quiz_q", extra.speechRate * 0.85f)
+        if (mode == 2 && q != null) hear(q.prompt, "quiz_q", extra.speechRate * 0.85f)
     }
     LaunchedEffect(finished) {
         if (finished) {
@@ -523,7 +545,7 @@ fun CourseQuizScreen(nav: NavHostController) {
                                         if (speaking == "quiz_q") Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
                                         "Боз гӯш кардан",
                                         active = speaking == "quiz_q",
-                                    ) { c.speaker.speak(q.prompt.say.ifBlank { q.prompt.arabic }, "quiz_q", extra.speechRate * 0.7f) }
+                                    ) { hear(q.prompt, "quiz_q", extra.speechRate * 0.7f) }
                                     SpeechHint()
                                 }
                             }
@@ -580,7 +602,7 @@ fun CourseQuizScreen(nav: NavHostController) {
                             )
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedButton(onClick = { c.speaker.speak(q.prompt.say.ifBlank { q.prompt.arabic }, "quiz_a", extra.speechRate) }) {
+                                OutlinedButton(onClick = { hear(q.prompt, "quiz_a", extra.speechRate) }) {
                                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = SulukColors.GoldLight)
                                     Spacer(Modifier.width(6.dp))
                                     Text("Гӯш кардан", color = SulukColors.GoldLight)

@@ -1,5 +1,8 @@
 package tj.suluki.irfoni.presentation.components
 
+import androidx.compose.ui.text.style.TextAlign
+import tj.suluki.irfoni.data.content.QoriNotes
+import tj.suluki.irfoni.data.content.QoriClips
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -80,17 +83,27 @@ private fun stopAll(c: AppContainer) {
 }
 
 /**
- * Listen buttons under an Arabic text: phone voice at normal and slow speed, and — for Quran
- * text — the selected reciter. Sound stops when the user leaves the screen (see SulukNavHost).
+ * Listen buttons under an Arabic text. Order of voices, best first:
+ *  • «Қорӣ» — a reciter: word-by-word clips of the same words in the Quran ([QoriClips]), or the
+ *    ayah itself for Quran text ([quranRef]) in the teacher recitation (Husary «muallim»);
+ *  • «Гӯш кардан» / «Оҳиста» — the phone's Arabic voice, for any text.
+ * Sound stops when the user leaves the screen (see SulukNavHost).
  */
 @Composable
-fun ListenBar(arabic: String, id: String, quranRef: String = "", modifier: Modifier = Modifier) {
+fun ListenBar(
+    arabic: String,
+    id: String,
+    quranRef: String = "",
+    modifier: Modifier = Modifier,
+    clips: String = QoriClips[id].orEmpty(),
+) {
     val c = LocalAppContainer.current
     val speaking by c.speaker.speaking.collectAsStateWithLifecycle()
     val owner by c.speaker.quranOwner.collectAsStateWithLifecycle()
     val q by c.quranAudio.state.collectAsStateWithLifecycle()
     val extra by c.extra.state.collectAsStateWithLifecycle()
     val slowId = "$id~slow"
+    val qoriId = "$id~qori"
     val canSpeak = remember(arabic) { hasArabicLetters(arabic) }
     val quranActive = owner == id && (q.isPlaying || q.loading)
     var tried by remember { mutableStateOf(false) }
@@ -101,6 +114,38 @@ fun ListenBar(arabic: String, id: String, quranRef: String = "", modifier: Modif
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (clips.isNotBlank()) {
+                ListenPill(
+                    if (speaking == qoriId) Icons.Filled.Stop else Icons.Filled.Mic,
+                    if (speaking == qoriId) "Қатъ" else "Қорӣ",
+                    active = speaking == qoriId,
+                ) {
+                    if (speaking == qoriId) c.speaker.stop() else {
+                        stopAll(c)
+                        c.speaker.playWord(clips, arabic, qoriId, extra.speechRate)
+                    }
+                }
+            }
+            if (quranRef.isNotBlank()) {
+                ListenPill(
+                    if (quranActive) Icons.Filled.Stop else Icons.Filled.Mic,
+                    if (quranActive) "Қатъ" else if (clips.isNotBlank()) "Оят" else "Қорӣ",
+                    active = quranActive,
+                    loading = owner == id && q.loading,
+                ) {
+                    if (quranActive) {
+                        c.quranAudio.stop()
+                        c.speaker.quranOwner.value = null
+                    } else {
+                        val globals = quranGlobals(quranRef, c.quran)
+                        if (globals.isNotEmpty()) {
+                            stopAll(c)
+                            c.speaker.quranOwner.value = id
+                            c.quranAudio.play(extra.learnReciter, globals, 0, 1)
+                        }
+                    }
+                }
+            }
             if (canSpeak) {
                 ListenPill(
                     if (speaking == id) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
@@ -125,26 +170,16 @@ fun ListenBar(arabic: String, id: String, quranRef: String = "", modifier: Modif
                     }
                 }
             }
-            if (quranRef.isNotBlank()) {
-                ListenPill(
-                    if (quranActive) Icons.Filled.Stop else Icons.Filled.Mic,
-                    if (quranActive) "Қатъ" else "Қорӣ",
-                    active = quranActive,
-                    loading = owner == id && q.loading,
-                ) {
-                    if (quranActive) {
-                        c.quranAudio.stop()
-                        c.speaker.quranOwner.value = null
-                    } else {
-                        val globals = quranGlobals(quranRef, c.quran)
-                        if (globals.isNotEmpty()) {
-                            stopAll(c)
-                            c.speaker.quranOwner.value = id
-                            c.quranAudio.play(extra.reciter, globals, 0, 1)
-                        }
-                    }
-                }
-            }
+        }
+        val note = QoriNotes[id]
+        if (clips.isNotBlank() && note != null) {
+            Text(
+                "Қорӣ ин номро дар шакли Қуръонии «$note» мехонад.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SulukColors.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
         }
         if (owner == id && q.error != null) {
             Text(q.error ?: "", style = MaterialTheme.typography.bodySmall, color = SulukColors.Ruby, modifier = Modifier.padding(top = 6.dp))

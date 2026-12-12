@@ -53,23 +53,42 @@ jobs:
             echo "No KEYSTORE_BASE64 secret: building with the debug key"
           fi
 
-      # Real reciter audio for the Arabic reading course (Fatiha, short surahs, muqatta'at), bundled so it works offline.
-      # Best effort: a clip that cannot be fetched falls back to streaming or the phone's Arabic voice in the app.
+      # Reciter word-by-word audio (course words, zikrs, the Names, namaz steps), bundled so it works offline.
+      # Downloaded once and cached; re-encoded to small mono MP3 with the silence trimmed.
+      - name: Cache word audio downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/wbw-cache
+          key: wbw-${{ hashFiles('app/wbw-list.txt') }}
+          restore-keys: wbw-
+
       - name: Bundle word-by-word Quran audio
         run: |
-          mkdir -p app/src/main/assets/wbw
-          ok=0; fail=0
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
+          mkdir -p ~/wbw-cache app/src/main/assets/wbw
+          ok=0; fail=0; small=0
           while read -r k; do
             [ -z "$k" ] && continue
-            f="app/src/main/assets/wbw/$k.mp3"
-            if curl -sfL --retry 2 --max-time 25 -o "$f" "https://audio.qurancdn.com/wbw/$k.mp3" && [ "$(stat -c%s "$f")" -gt 800 ]; then
+            raw="$HOME/wbw-cache/$k.mp3"
+            if [ ! -s "$raw" ]; then
+              curl -sfL --retry 2 --max-time 25 -o "$raw" "https://audio.qurancdn.com/wbw/$k.mp3" || rm -f "$raw"
+            fi
+            if [ -s "$raw" ] && [ "$(stat -c%s "$raw")" -gt 800 ]; then
+              out="app/src/main/assets/wbw/$k.mp3"
+              if ffmpeg -nostdin -loglevel error -y -i "$raw" \
+                   -af "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.15,areverse" \
+                   -ac 1 -ar 22050 -b:a 40k "$out" && [ "$(stat -c%s "$out")" -gt 400 ]; then
+                small=$((small+1))
+              else
+                cp "$raw" "$out"
+              fi
               ok=$((ok+1))
             else
-              rm -f "$f"; fail=$((fail+1)); echo "missing: $k"
+              fail=$((fail+1)); echo "missing: $k"
             fi
           done < app/wbw-list.txt
-          echo "word audio bundled: ok=$ok fail=$fail"
-          du -sh app/src/main/assets/wbw || true
+          echo "word audio bundled: ok=$ok (re-encoded $small) fail=$fail"
+          du -sh ~/wbw-cache app/src/main/assets/wbw || true
 
       - name: Build release APK
         env:

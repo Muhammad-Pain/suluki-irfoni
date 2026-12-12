@@ -66,5 +66,5 @@ class AppContainer(context: Context) {
     val recentStats = database.statsDao().observeRecent(14)
 
     // v3: Arabic pronunciation (phone TTS + Quran word audio)
-    val speaker = Speaker(context.applicationContext)
+    val speaker = Speaker(context.applicationContext).also { it.preferredVoice = extra.state.value.ttsVoice }
 }

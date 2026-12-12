@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,7 @@ class Speaker(context: Context) {
     private var tts: TextToSpeech? = null
     private var clip: MediaPlayer? = null
     private var pending: Triple<String, String, Float>? = null
+    private var clipSeq = 0
 
     private val _status = MutableStateFlow(SpeechStatus.IDLE)
     val status: StateFlow<SpeechStatus> = _status.asStateFlow()
@@ -85,6 +87,7 @@ class Speaker(context: Context) {
             _speaking.value = null
             return
         }
+        applyVoice(t)
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) = finished(utteranceId, last = utteranceId?.endsWith(END) == true)
@@ -108,6 +111,7 @@ class Speaker(context: Context) {
 
     /** Speaks [text] in Arabic. [rate] 1.0 is normal; lower is slower. */
     fun speak(text: String, id: String, rate: Float) {
+        clipSeq++
         stopClip()
         val t = tts
         when (_status.value) {
@@ -140,19 +144,40 @@ class Speaker(context: Context) {
         }
     }
 
+    /** Plays one Quran word (or several, space-separated keys) by a reciter. */
+    fun playWord(key: String, fallbackText: String, id: String, rate: Float) =
+        playWords(key.split(' ').filter { it.isNotBlank() }, fallbackText, id, rate)
+
     /**
-     * Plays one Quran word by a reciter. [key] is "SSS_AAA_WWW" (surah, ayah, word).
-     * Order: bundled asset, then the online word-audio library, then the TTS voice.
+     * Plays reciter word clips one after another. [keys] are "SSS_AAA_WWW" (surah, ayah, word).
+     * Each clip: bundled asset first, then the online word-audio library; if none plays, the TTS voice.
      */
-    fun playWord(key: String, fallbackText: String, id: String, rate: Float) {
+    fun playWords(keys: List<String>, fallbackText: String, id: String, rate: Float) {
         try {
             tts?.stop()
         } catch (_: Exception) {
         }
         stopClip()
+        if (keys.isEmpty()) {
+            speak(fallbackText, id, rate)
+            return
+        }
         _speaking.value = id
+        clipSeq++
+        playClip(keys, 0, 0, fallbackText, id, rate, clipSeq)
+    }
+
+    private fun playClip(keys: List<String>, index: Int, played: Int, fallbackText: String, id: String, rate: Float, seq: Int) {
+        if (seq != clipSeq || _speaking.value != id) return
+        if (index >= keys.size) {
+            stopClip()
+            if (played == 0) speak(fallbackText, id, rate) else if (_speaking.value == id) _speaking.value = null
+            return
+        }
+        val key = keys[index]
         val mp = MediaPlayer()
         clip = mp
+        val next = { ok: Boolean -> main.post { playClip(keys, index + 1, played + if (ok) 1 else 0, fallbackText, id, rate, seq) } }
         try {
             mp.setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
@@ -170,19 +195,30 @@ class Speaker(context: Context) {
             }
             mp.setOnPreparedListener { it.start() }
             mp.setOnCompletionListener {
-                stopClip()
-                if (_speaking.value == id) _speaking.value = null
+                releaseOnly(it)
+                next(true)
             }
-            mp.setOnErrorListener { _, _, _ ->
-                stopClip()
-                speak(fallbackText, id, rate)
+            mp.setOnErrorListener { p, _, _ ->
+                releaseOnly(p)
+                next(false)
                 true
             }
             mp.prepareAsync()
         } catch (_: Exception) {
-            stopClip()
-            speak(fallbackText, id, rate)
+            releaseOnly(mp)
+            next(false)
         }
+    }
+
+    private fun releaseOnly(p: MediaPlayer) {
+        try {
+            p.setOnCompletionListener(null)
+            p.setOnErrorListener(null)
+            p.reset()
+            p.release()
+        } catch (_: Exception) {
+        }
+        if (clip === p) clip = null
     }
 
     fun hasBundledWord(key: String): Boolean = try {
@@ -193,6 +229,7 @@ class Speaker(context: Context) {
     }
 
     fun stop() {
+        clipSeq++
         pending = null
         try {
             tts?.stop()
@@ -213,6 +250,33 @@ class Speaker(context: Context) {
             }
         }
         clip = null
+    }
+
+    /** Voice name chosen in settings ("" = pick the best Arabic voice automatically). */
+    var preferredVoice: String = ""
+        set(value) {
+            field = value
+            tts?.let { if (_status.value == SpeechStatus.READY) applyVoice(it) }
+        }
+
+    /** Arabic voices installed on the phone, best first. */
+    fun arabicVoices(): List<Voice> = try {
+        tts?.voices.orEmpty()
+            .filter { it.locale.language == "ar" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+            .sortedWith(compareBy<Voice>({ it.isNetworkConnectionRequired }, { -it.quality }, { it.latency }, { it.name }))
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private fun applyVoice(t: TextToSpeech) {
+        val voices = arabicVoices()
+        val chosen = voices.firstOrNull { it.name == preferredVoice } ?: voices.firstOrNull { !it.isNetworkConnectionRequired }
+        if (chosen != null) {
+            try {
+                t.setVoice(chosen)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     /** Opens the screen that installs an Arabic voice, or Google TTS when no engine exists. */

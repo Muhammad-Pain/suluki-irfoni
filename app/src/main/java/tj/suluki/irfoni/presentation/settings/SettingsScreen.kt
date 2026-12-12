@@ -1,5 +1,10 @@
 package tj.suluki.irfoni.presentation.settings
 
+import tj.suluki.irfoni.util.Reciters
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.clickable
 import tj.suluki.irfoni.presentation.components.SpeechHint
 import tj.suluki.irfoni.presentation.components.ListenBar
 import androidx.compose.foundation.layout.Arrangement
@@ -240,12 +245,44 @@ private fun BackupSection() {
 private fun SpeechSettings() {
     val c = LocalAppContainer.current
     val extra by c.extra.state.collectAsStateWithLifecycle()
+    val status by c.speaker.status.collectAsStateWithLifecycle()
+    var voicesTick by remember { mutableStateOf(0) }
+    val voices = remember(status, voicesTick) { c.speaker.arabicVoices() }
+    LaunchedEffect(Unit) { c.speaker.prepare() }
     GoldCard {
+        Text("Қорӣ", style = MaterialTheme.typography.titleSmall, color = SulukColors.GoldLight)
         Text(
-            "Дуоҳо, зикрҳо ва дарсҳои хондан бо овози арабии телефон хонда мешаванд. Оятҳои Қуръон — бо овози қорӣ (интернет ё боргирӣ).",
+            "Калимаҳо, номҳои Аллоҳ, зикрҳо ва оятҳо — бо овози қорӣ. Кадом қорӣ оятҳоро дар дарсҳо, дуоҳо ва намоз хонад:",
             style = MaterialTheme.typography.bodySmall,
             color = SulukColors.Muted,
         )
+        Reciters.forEach { r ->
+            ChoiceRow(r.name, extra.learnReciter == r.id) { c.extra.update { it.copy(learnReciter = r.id) } }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("Овози телефон (барои ҳарфҳо ва дуоҳо)", style = MaterialTheme.typography.titleSmall, color = SulukColors.GoldLight)
+        Text(
+            "Ҳарфу ҳиҷоҳо ва дуоҳое, ки дар Қуръон нестанд, бо овози арабии телефон хонда мешаванд. Агар овоз нафорад, дигарашро интихоб кунед.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SulukColors.Muted,
+        )
+        if (voices.isNotEmpty()) {
+            ChoiceRow("Худкор (беҳтарин)", extra.ttsVoice.isEmpty()) {
+                c.extra.update { it.copy(ttsVoice = "") }
+                c.speaker.preferredVoice = ""
+            }
+            voices.forEachIndexed { i, v ->
+                val label = "Овози ${i + 1}" + (if (v.isNetworkConnectionRequired) " · интернетӣ" else "") +
+                    " · " + v.locale.displayCountry.ifBlank { v.locale.toLanguageTag() }
+                ChoiceRow(label, extra.ttsVoice == v.name) {
+                    c.extra.update { it.copy(ttsVoice = v.name) }
+                    c.speaker.preferredVoice = v.name
+                    c.speaker.speak("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", "voice_try", extra.speechRate)
+                }
+            }
+        } else {
+            TextButton(onClick = { voicesTick++ }) { Text("Овозҳоро ёфтан", color = SulukColors.Gold) }
+        }
         Spacer(Modifier.height(8.dp))
         Text("Суръат: ${"%.2f".format(extra.speechRate)}×", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold)
         Slider(
@@ -254,7 +291,25 @@ private fun SpeechSettings() {
             valueRange = 0.4f..1.2f,
             colors = SliderDefaults.colors(thumbColor = SulukColors.Gold, activeTrackColor = SulukColors.Gold),
         )
-        ListenBar("سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ، سُبْحَانَ اللّٰهِ الْعَظِيمِ", "settings_voice_test")
+        ListenBar("سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ، سُبْحَانَ اللّٰهِ الْعَظِيمِ", "z_subhan_azim")
         SpeechHint()
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(selectedColor = SulukColors.Gold, unselectedColor = SulukColors.GoldDim),
+        )
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
     }
 }
