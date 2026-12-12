@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.navigation
 
+import androidx.compose.runtime.LaunchedEffect
 import tj.suluki.irfoni.presentation.course.CourseQuizScreen
 import tj.suluki.irfoni.presentation.course.CourseLessonScreen
 import tj.suluki.irfoni.presentation.course.CourseScreen
@@ -139,6 +140,15 @@ fun SulukNavHost() {
     val currentRoute = backStack?.destination?.route ?: Routes.HOME
     val tabRoute = currentRoute.substringBefore("?")
     val showBottom = Tabs.any { it.route == tabRoute }
+    val container = LocalAppContainer.current
+    // Pronunciation audio belongs to the screen that started it: stop it when the screen changes.
+    LaunchedEffect(backStack?.id) {
+        container.speaker.stop()
+        if (container.speaker.quranOwner.value != null) {
+            container.quranAudio.stop()
+            container.speaker.quranOwner.value = null
+        }
+    }
 
     SulukBackground {
         Scaffold(

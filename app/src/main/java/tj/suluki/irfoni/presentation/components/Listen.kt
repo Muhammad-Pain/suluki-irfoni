@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +81,7 @@ private fun stopAll(c: AppContainer) {
 
 /**
  * Listen buttons under an Arabic text: phone voice at normal and slow speed, and — for Quran
- * text — the selected reciter. Stops its own sound when the screen closes.
+ * text — the selected reciter. Sound stops when the user leaves the screen (see SulukNavHost).
  */
 @Composable
 fun ListenBar(arabic: String, id: String, quranRef: String = "", modifier: Modifier = Modifier) {
@@ -95,17 +94,6 @@ fun ListenBar(arabic: String, id: String, quranRef: String = "", modifier: Modif
     val canSpeak = remember(arabic) { hasArabicLetters(arabic) }
     val quranActive = owner == id && (q.isPlaying || q.loading)
     var tried by remember { mutableStateOf(false) }
-
-    DisposableEffect(id) {
-        onDispose {
-            val s = c.speaker.speaking.value
-            if (s == id || s == slowId) c.speaker.stop()
-            if (c.speaker.quranOwner.value == id) {
-                c.quranAudio.stop()
-                c.speaker.quranOwner.value = null
-            }
-        }
-    }
 
     Column(modifier.fillMaxWidth()) {
         Row(
