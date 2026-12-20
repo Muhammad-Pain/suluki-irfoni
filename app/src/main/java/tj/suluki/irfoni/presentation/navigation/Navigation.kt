@@ -26,6 +26,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -193,8 +195,8 @@ fun SulukNavHost() {
                 modifier = Modifier
                     .padding(padding)
                     .then(if (showBottom) Modifier else Modifier.navigationBarsPadding()),
-                enterTransition = { fadeIn() },
-                exitTransition = { fadeOut() },
+                enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 } },
+                exitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(160)) { -it / 24 } },
             ) {
                 composable(Routes.HOME) { HomeScreen(nav) }
                 composable(Routes.LESSONS) { LessonsScreen(nav) }
