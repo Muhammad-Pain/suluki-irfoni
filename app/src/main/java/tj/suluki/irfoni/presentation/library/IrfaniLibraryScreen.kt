@@ -219,6 +219,12 @@ fun IrfaniLibraryScreen(nav: NavHostController) {
             color = SulukColors.Muted,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
+        OutlinedButton(
+            onClick = { uriHandler.openUri("https://www.youtube.com/@nurmir") },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        ) {
+            Text("Канали расмии Muhammadan Way")
+        }
         androidx.compose.foundation.lazy.LazyRow(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
