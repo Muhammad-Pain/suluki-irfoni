@@ -345,6 +345,7 @@ fun MoreScreen(nav: NavHostController) {
             Entry("Ҷадвали вирдҳои рӯзона", "Ҳар рӯз худ ба худ нав мешавад", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
             Entry("Зикрҳо аз рӯи сабақ", "Кадом зикр дар кадом сабақ", Icons.Filled.TableRows) { nav.navigate(Routes.ZIKR_TABLE) },
             Entry("Машоих ва силсилаҳо", "Занҷираи тариқатҳо ва шайхони бузург", Icons.Filled.AccountTree) { nav.navigate(Routes.SHEIKHS) },
+            Entry("Китобхона ва ҳикояҳои ирфонӣ", "Ҳикояҳои машоих, латоиф ва аврод бо манбаъ", Icons.Filled.AutoStories) { nav.navigate(Routes.IRFANI_LIBRARY) },
             Entry("Донишнома", "Тариқат, муроқиба, хатм, одоб", Icons.Filled.Spa) { nav.navigate(Routes.ENCYCLOPEDIA) },
             Entry("Дафтари мурид", "Аҳвол, рӯёҳо ва андешаҳо", Icons.Filled.EditNote) { nav.navigate(Routes.JOURNAL) },
         ),
