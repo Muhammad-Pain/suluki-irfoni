@@ -2,6 +2,7 @@ package tj.suluki.irfoni.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -137,9 +139,10 @@ fun Tile(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClic
     Column(
         modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(SulukColors.Emerald.copy(alpha = 0.85f))
+            .background(SulukColors.Emerald.copy(alpha = 0.92f))
+            .border(1.dp, SolidColor(SulukColors.Gold.copy(alpha = 0.38f)), RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 6.dp),
+            .padding(vertical = 14.dp, horizontal = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
