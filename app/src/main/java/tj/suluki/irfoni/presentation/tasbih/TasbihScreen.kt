@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.tasbih
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -140,7 +141,7 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
     }
 
     val ls = state.lessonState
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().animateContentSize()) {
         SulukTopBar(
             title = "Зикр ва муроқиба",
             onBack = { nav.popBackStack() },
