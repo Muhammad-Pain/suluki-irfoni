@@ -136,7 +136,7 @@ private val resources = listOf(
 fun IrfaniLibraryScreen(nav: NavHostController) {
     val uriHandler = LocalUriHandler.current
     var selectedCategory by remember { mutableStateOf("Ҳама") }
-    val categories = listOf("Ҳама", "Ҳикояҳои машоих", "Таърихи тариқат", "Амалиёти рӯзона", "Тарбияи нафс", "Илмҳои ботин")
+    val categories = listOf("Ҳама", "Ҳикояҳои машоих", "Таърихи тариқат", "Амалиёти рӯзона", "Тарбияи нафс", "Илмҳои ботин", "Одоби сулук")
     val visible = if (selectedCategory == "Ҳама") resources else resources.filter { it.category == selectedCategory }
 
     Column(Modifier.fillMaxSize()) {
