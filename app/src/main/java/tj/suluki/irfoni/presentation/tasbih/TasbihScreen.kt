@@ -156,8 +156,12 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
         Column(
             Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(SulukColors.EmeraldMid, SulukColors.Emerald)))
+                .border(1.dp, SulukColors.Gold.copy(alpha = 0.42f), RoundedCornerShape(18.dp))
                 .clickable { showPicker = true }
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
