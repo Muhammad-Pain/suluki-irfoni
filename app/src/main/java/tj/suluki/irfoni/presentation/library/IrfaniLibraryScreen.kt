@@ -2,7 +2,6 @@ package tj.suluki.irfoni.presentation.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -152,7 +151,7 @@ fun IrfaniLibraryScreen(nav: NavHostController) {
                             Spacer(Modifier.height(8.dp))
                             OutlinedButton(onClick = { expanded = true }) {
                                 androidx.compose.material3.Icon(Icons.Filled.AutoStories, contentDescription = null)
-                                Spacer(Modifier.padding(start = 4.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text("Муфассал ва манбаъ")
                             }
                         }
