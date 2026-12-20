@@ -61,6 +61,7 @@ import tj.suluki.irfoni.presentation.encyclopedia.ArticleScreen
 import tj.suluki.irfoni.presentation.encyclopedia.EncyclopediaScreen
 import tj.suluki.irfoni.presentation.home.HomeScreen
 import tj.suluki.irfoni.presentation.home.MoreScreen
+import tj.suluki.irfoni.presentation.library.IrfaniLibraryScreen
 import tj.suluki.irfoni.presentation.journal.JournalEditScreen
 import tj.suluki.irfoni.presentation.journal.JournalScreen
 import tj.suluki.irfoni.presentation.lessons.LessonDetailScreen
@@ -96,6 +97,7 @@ object Routes {
     const val FAVORITES = "favorites"
     const val SEARCH = "search"
     const val ZIKR_TABLE = "zikr_table"
+    const val IRFANI_LIBRARY = "irfani_library"
 
     fun surah(n: Int, ayah: Int = 1) = "surah/$n?a=$ayah"
     fun namaz(id: String) = "namaz/$id"
@@ -212,6 +214,7 @@ fun SulukNavHost() {
                     TasbihScreen(nav, tName?.let { Tariqa.fromName(it) }, n, m)
                 }
                 composable(Routes.ENCYCLOPEDIA) { EncyclopediaScreen(nav) }
+                composable(Routes.IRFANI_LIBRARY) { IrfaniLibraryScreen(nav) }
                 composable("article/{id}") { entry ->
                     ArticleScreen(nav, entry.arguments?.getString("id") ?: "")
                 }
