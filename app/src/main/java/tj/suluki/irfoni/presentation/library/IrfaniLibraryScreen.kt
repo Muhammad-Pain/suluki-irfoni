@@ -123,6 +123,54 @@ private val resources = listOf(
         note = "Ин таснифоти пешниҳодшудаи муаллиф аст; онро ба ҳамаи силсилаҳо нисбат надиҳед.",
     ),
     IrfaniResource(
+        title = "Ҳикояи Юсуф (а) ва ҳифзи неъмати ботинӣ",
+        category = "Ҳикояҳои ибратомӯз",
+        summary = "Дар шарҳи ин мавод ба қиссаи ҳазрати Юсуф (а) ва насиҳати падари ӯ Яъқуб (а) ишора мешавад: ҳар неъмату орзуи нозукро ба ҳар кас набояд беандеша бозгӯ кард. Аз қисса эҳтиёт, ҳикмат ва дурӣ аз ҳасадро меомӯзанд.",
+        sourceName = "Don’t Display Your Path to Jealousy — Muhammadan Way / ShaykhTalks #22",
+        url = "https://nurmuhammad.com/dont-display-your-path-to-jealousy-sufi-meditation-center-shayktalks-22/",
+        note = "Ин шарҳи омӯзишии маводи сомона аст. Қиссаи ҳазрати Юсуф (а) дар Қуръон, сураи Юсуф, омадааст; матни Қуръон манбаи аслӣ мебошад.",
+    ),
+    IrfaniResource(
+        title = "Подшоҳ ва устоди рӯҳонӣ — дарси зидди такаббур",
+        category = "Ҳикояҳои ибратомӯз",
+        summary = "Қиссаи ирфонӣ бо мавзӯи такаббур ва фурӯтанӣ. Саҳифаи аслӣ онро ҳамчун масали суфӣ дар бораи подшоҳ ва устоди рӯҳонӣ муаррифӣ мекунад; барои шунидани тамоми воқеа ба манбаи аслӣ гузаред.",
+        sourceName = "The King & the Spiritual Master — Sufi Parable on Arrogance",
+        url = "https://nurmuhammad.com/the-king-the-spiritual-master-sufi-parable-on-arrogance-sufi-meditation-center/",
+        note = "Ин мавод масали таълимӣ аст; онро ҳамчун ҳодисаи таърихии собитшуда муаррифӣ намекунем.",
+    ),
+    IrfaniResource(
+        title = "Ҳикояи ҳаким, тоҷир ва маймун",
+        category = "Ҳикояҳои ибратомӯз",
+        summary = "Маводи қиссавии Muhammadan Way бо унвони «Ҳаким, тоҷир ва маймун». Саҳифа онро ҳамчун қиссаи видеоӣ пешниҳод мекунад; ҷузъиёти воқеа ва натиҷаи он дар худи видео оварда шудаанд.",
+        sourceName = "Story of the Wiseman, the Merchant & the Monkey — Sufi Meditation Center E136",
+        url = "https://nurmuhammad.com/story-of-the-wiseman-the-merchant-the-monkey-sufi-meditation-center-e136/",
+        note = "Барои нигоҳ доштани маънои аслӣ, хулосаи воқеа аз рӯи унвон сохта нашудааст; видеои аслиро бинед.",
+    ),
+    IrfaniResource(
+        title = "Мӯрча ва оташ — қисса дар бораи далерӣ",
+        category = "Ҳикояҳои ибратомӯз",
+        summary = "Қиссаи видеоӣ бо даъвати «Далер бош» ва рамзи мӯрчаю оташ. Мавод барои андеша дар бораи нияти нек ва саҳми хурд дар роҳи ҳақ пешниҳод шудааст.",
+        sourceName = "Be Fearless — Story of the Ant & the Fire, Sufi Meditation Center E110",
+        url = "https://nurmuhammad.com/be-fearless-story-of-the-ant-the-fire-sufi-meditation-center-e110/",
+        note = "Ин шарҳи кӯтоҳи мавзӯи видео аст; барои шунидани нақли пурра ба саҳифаи аслӣ гузаред.",
+    ),
+    IrfaniResource(
+        title = "Паҳлавон ва се мурид",
+        category = "Ҳикояҳои ибратомӯз",
+        summary = "Қиссаи видеоӣ аз силсилаи Divine Love Hub E Rasul бо унвони «Паҳлавон ва се мурид». Дар китобхона ҳамчун маводи ҳикоявии ирфонӣ сабт шудааст; мазмуни пурра дар видео ҷой дорад.",
+        sourceName = "The Wrestler + the 3 Mureeds — Sufi Meditation Center E106",
+        url = "https://nurmuhammad.com/category/videos-youtube/videos-divine-love-tv-show/",
+        note = "Саҳифаи манбаъ феҳристи силсиларо мекушояд; унвони қисса дар он нишон дода шудааст.",
+    ),
+    IrfaniResource(
+        title = "Тоҷир ва устоди рӯҳонӣ — озмоиши дилбастагӣ ба мол",
+        category = "Ҳикояҳои ибратомӯз",
+        summary = "Масали суфӣ дар бораи орзуҳои моддӣ ва роҳнамоии рӯҳонӣ. Ин маводро метавон ҳамчун баҳс дар бораи ҷойи молу манфиат дар тарбияи нафс мутолиа кард.",
+        sourceName = "The Merchant & the Spiritual Master — Sufi Parable on Material Ambitions",
+        url = "https://nurmuhammad.com/sitemap/",
+        note = "Пайванд феҳристи расмии сомона аст; унвони қисса дар бахши Posts оварда шудааст.",
+    ),
+    IrfaniResource(
         title = "Латоифи қалб",
         category = "Илмҳои ботин",
         summary = "Шиносоӣ бо истилоҳоти қалб, сирр, хафӣ ва ахфо дар баъзе мактабҳои тасаввуф. Маъно ва тартиби латоиф дар силсилаҳои гуногун яксон нест.",
@@ -136,7 +184,7 @@ private val resources = listOf(
 fun IrfaniLibraryScreen(nav: NavHostController) {
     val uriHandler = LocalUriHandler.current
     var selectedCategory by remember { mutableStateOf("Ҳама") }
-    val categories = listOf("Ҳама", "Ҳикояҳои машоих", "Таърихи тариқат", "Амалиёти рӯзона", "Тарбияи нафс", "Илмҳои ботин", "Одоби сулук")
+    val categories = listOf("Ҳама", "Ҳикояҳои ибратомӯз", "Ҳикояҳои машоих", "Таърихи тариқат", "Амалиёти рӯзона", "Тарбияи нафс", "Илмҳои ботин", "Одоби сулук")
     val visible = if (selectedCategory == "Ҳама") resources else resources.filter { it.category == selectedCategory }
 
     Column(Modifier.fillMaxSize()) {
