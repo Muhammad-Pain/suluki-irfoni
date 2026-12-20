@@ -7,13 +7,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.AutoStories
-import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -121,7 +121,7 @@ fun IrfaniLibraryScreen(nav: NavHostController) {
                 var expanded by remember(item.title) { mutableStateOf(false) }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = SulukColors.Card),
+                    colors = CardDefaults.cardColors(containerColor = SulukColors.Emerald),
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(item.category, style = MaterialTheme.typography.labelMedium, color = SulukColors.Gold)
@@ -137,7 +137,7 @@ fun IrfaniLibraryScreen(nav: NavHostController) {
                             Spacer(Modifier.height(10.dp))
                             OutlinedButton(onClick = { uriHandler.openUri(item.url) }) {
                                 androidx.compose.material3.Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
-                                Spacer(Modifier.padding(start = 4.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text("Кушодани манбаи аслӣ")
                             }
                         } else {
