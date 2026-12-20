@@ -72,16 +72,24 @@ private val resources = listOf(
         category = "Тарбияи нафс",
         summary = "Муқаддима ба истилоҳи марҳилаҳои нафс ва зарурати худназоратӣ, тавба, сабр ва ахлоқи нек. Истилоҳот ва шарҳҳо метавонанд дар мактабҳои ирфонӣ фарқ кунанд.",
         sourceName = "Bayan: 7 Levels of Nafs — Muhammadan Way",
-        url = "https://nurmuhammad.com/😭-insha-allah-this-bayan-change-your-life-must-watch-ᴴᴰ-7-levels-of-nafs-ego-knowledge/",
+        url = "https://nurmuhammad.com/%F0%9F%98%AD-insha-allah-this-bayan-change-your-life-must-watch-%E1%B4%B4%E1%B4%B0-7-levels-of-nafs-ego-knowledge/",
         note = "Ин шарҳи як силсилаи таълимӣ аст; онро ба ҷойи таълимоти муътамади ақида ё фиқҳ истифода накунед.",
+    ),
+    IrfaniResource(
+        title = "Архиви воқеияти Нақшбандия — 92 мақола",
+        category = "Ҳикояҳои машоих",
+        summary = "Феҳристи мақолаҳо дар бораи таълимот, одоб, машоих ва масъалаҳои роҳи Нақшбандия. Ин саҳифа барои ёфтани ҳикояҳо ва мавзӯъҳои иловагӣ истифода мешавад.",
+        sourceName = "Naqshbandi Realities — Article Archive",
+        url = "https://nurmuhammad.com/category/naqshbandi-realities/",
+        note = "Мақолаҳо аз дидгоҳи муаллифону омӯзгорони ҳамин марказ пешниҳод шудаанд; барои масъалаҳои баҳсӣ манбаъҳои дигарро низ муқоиса кунед.",
     ),
     IrfaniResource(
         title = "Латоифи қалб",
         category = "Илмҳои ботин",
         summary = "Шиносоӣ бо истилоҳоти қалб, сирр, хафӣ ва ахфо дар баъзе мактабҳои тасаввуф. Маъно ва тартиби латоиф дар силсилаҳои гуногун яксон нест.",
         sourceName = "Levels of the Heart — Lataif al Qalb",
-        url = "https://nurmuhammad.com/",
-        note = "Барои мутолиаи бахши «Energy / Levels of the Heart» аз менюи сомонаи расмӣ истифода баред.",
+        url = "https://nurmuhammad.com/unveiling-of-the-heart/",
+        note = "Ин таснифот ба роҳи Нақшбандия дар ин манбаъ нисбат дода шудааст; онро назари ягонаи ҳамаи тариқатҳо надонед.",
     ),
 )
 
