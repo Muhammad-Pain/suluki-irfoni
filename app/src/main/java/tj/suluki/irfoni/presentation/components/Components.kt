@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,9 +34,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -47,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.dp
 import tj.suluki.irfoni.domain.model.Tariqa
 import tj.suluki.irfoni.presentation.theme.SulukColors
@@ -110,11 +117,19 @@ fun GoldCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (onClick != null && pressed) 0.985f else 1f,
+        animationSpec = tween(120),
+        label = "goldCardPress",
+    )
     val borderBrush = Brush.linearGradient(
         if (highlight) listOf(SulukColors.GoldLight, SulukColors.Gold.copy(alpha = 0.3f), SulukColors.GoldLight)
         else listOf(SulukColors.Gold.copy(alpha = 0.55f), SulukColors.Gold.copy(alpha = 0.10f), SulukColors.Gold.copy(alpha = 0.40f))
     )
     var m = modifier
+        .scale(pressScale)
         .clip(shape)
         .background(
             Brush.linearGradient(
@@ -123,7 +138,7 @@ fun GoldCard(
             )
         )
         .border(if (highlight) 1.5.dp else 1.dp, borderBrush, shape)
-    if (onClick != null) m = m.clickable(onClick = onClick)
+    if (onClick != null) m = m.clickable(interactionSource = interaction, indication = null, onClick = onClick)
     Column(m.padding(padding), content = content)
 }
 
@@ -134,6 +149,7 @@ fun SulukTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
+    Column {
     CenterAlignedTopAppBar(
         title = {
             Text(
@@ -157,6 +173,8 @@ fun SulukTopBar(
             scrolledContainerColor = Color.Transparent,
         ),
     )
+    OrnamentDivider(Modifier.padding(horizontal = 24.dp))
+    }
 }
 
 @Composable
