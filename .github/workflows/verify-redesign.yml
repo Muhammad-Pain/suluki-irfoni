@@ -33,8 +33,7 @@ jobs:
         run: |
           mkdir -p ~/suluk-keys
           if [ ! -f ~/suluk-keys/ci.keystore ]; then
-            keytool -genkeypair -keystore ~/suluk-keys/ci.keystore -storepass suluk-ci -keypass suluk-ci \\
-              -alias suluk -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Suluki Irfoni, O=Suluk, C=TJ"
+            keytool -genkeypair -keystore ~/suluk-keys/ci.keystore -storepass suluk-ci -keypass suluk-ci -alias suluk -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Suluki Irfoni, O=Suluk, C=TJ"
           fi
           echo "CI_KEYSTORE=$HOME/suluk-keys/ci.keystore" >> "$GITHUB_ENV"
 
