@@ -160,11 +160,15 @@ fun HomeScreen(nav: NavHostController) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
+            GoldCard(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).statusBarsPadding(),
+                highlight = true,
+                padding = 18.dp,
+            ) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = 18.dp, start = 20.dp, end = 20.dp),
+                    .padding(top = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ArabicText("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", size = 22f)
@@ -179,6 +183,7 @@ fun HomeScreen(nav: NavHostController) {
                     textAlign = TextAlign.Center,
                 )
                 OrnamentDivider()
+            }
             }
         }
         item { NextPrayerCard(nav) }
