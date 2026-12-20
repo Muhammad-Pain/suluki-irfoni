@@ -22,8 +22,12 @@ import tj.suluki.irfoni.presentation.zikr.DuasScreen
 import tj.suluki.irfoni.presentation.zikr.ZikrHubScreen
 import tj.suluki.irfoni.presentation.zikr.ZikrTableScreen
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -43,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -160,10 +165,16 @@ fun SulukNavHost() {
                 if (showBottom) {
                     NavigationBar(containerColor = SulukColors.EmeraldNight.copy(alpha = 0.96f)) {
                         Tabs.forEach { tab ->
+                            val selected = tabRoute == tab.route
+                            val iconScale by animateFloatAsState(
+                                targetValue = if (selected) 1.12f else 1f,
+                                animationSpec = tween(durationMillis = 220),
+                                label = "bottomTabScale_${tab.route}",
+                            )
                             NavigationBarItem(
-                                selected = tabRoute == tab.route,
+                                selected = selected,
                                 onClick = { nav.navigateTab(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                icon = { Icon(tab.icon, contentDescription = tab.label, modifier = Modifier.scale(iconScale)) },
                                 label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = SulukColors.EmeraldNight,
@@ -184,8 +195,8 @@ fun SulukNavHost() {
                 modifier = Modifier
                     .padding(padding)
                     .then(if (showBottom) Modifier else Modifier.navigationBarsPadding()),
-                enterTransition = { fadeIn() },
-                exitTransition = { fadeOut() },
+                enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 } },
+                exitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(160)) { -it / 24 } },
             ) {
                 composable(Routes.HOME) { HomeScreen(nav) }
                 composable(Routes.LESSONS) { LessonsScreen(nav) }

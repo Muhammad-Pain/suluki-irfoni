@@ -1,5 +1,10 @@
 package tj.suluki.irfoni.presentation.home
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Translate
@@ -143,21 +148,32 @@ fun HomeScreen(nav: NavHostController) {
     val tariqa = state.settings.activeTariqa
     val progress = state.progress
 
+    val titlePulse = rememberInfiniteTransition(label = "homeTitlePulse").animateFloat(
+        initialValue = 0.82f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2400), repeatMode = RepeatMode.Reverse),
+        label = "homeTitleAlpha",
+    )
+
     LazyColumn(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
+            GoldCard(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).statusBarsPadding(),
+                highlight = true,
+                padding = 18.dp,
+            ) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = 18.dp, start = 20.dp, end = 20.dp),
+                    .padding(top = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ArabicText("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", size = 22f)
                 Spacer(Modifier.height(6.dp))
-                Text("Сулуки Ирфонӣ", style = MaterialTheme.typography.displaySmall, color = SulukColors.GoldLight)
+                Text("Сулуки Ирфонӣ", style = MaterialTheme.typography.displaySmall, color = SulukColors.GoldLight.copy(alpha = titlePulse.value))
                 Text("Ҷалол-ул-қулуб · Вазоифи сулук", style = MaterialTheme.typography.bodyMedium, color = SulukColors.Muted)
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -167,6 +183,7 @@ fun HomeScreen(nav: NavHostController) {
                     textAlign = TextAlign.Center,
                 )
                 OrnamentDivider()
+            }
             }
         }
         item { NextPrayerCard(nav) }

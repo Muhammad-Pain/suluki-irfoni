@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.zikr
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -96,7 +97,7 @@ fun ZikrHubScreen(nav: NavHostController) {
         else -> Duroods
     }
     val shown = remember(tab, query) { source.filter { matches(it, query) } }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().animateContentSize()) {
         SulukTopBar("Тасбеҳ ва зикр")
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GoldCard(Modifier.weight(1f), highlight = true, padding = 12.dp, onClick = { nav.navigate(Routes.tasbih(settings.activeTariqa, -1, 0)) }) {
@@ -145,7 +146,7 @@ fun DuasScreen(nav: NavHostController) {
     val all = ContentRegistry.allDuas
     val groups = listOf("Ҳама") + DuaGroups
     val shown = remember(query, group) { all.filter { (group == "Ҳама" || it.group == group) && matches(it, query) } }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().animateContentSize()) {
         SulukTopBar("Дуоҳо", onBack = { nav.popBackStack() })
         SearchField(query, { query = it }, "Ҷустуҷӯ: шифо, сафар, илм…")
         ChoiceChips(groups, group, { it }, { group = it })
@@ -182,7 +183,7 @@ fun ZikrTableScreen(nav: NavHostController) {
     val settings by c.settings.collectAsStateWithLifecycle()
     var tariqa by rememberSaveable { mutableStateOf(settings.activeTariqa) }
     val lessons = remember(tariqa) { ContentRegistry.lessons(tariqa) }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().animateContentSize()) {
         SulukTopBar("Зикрҳо аз рӯи сабақ", onBack = { nav.popBackStack() })
         ChoiceChips(Tariqa.entries.toList(), tariqa, { it.title }, { tariqa = it })
         LazyColumn(
