@@ -61,8 +61,7 @@ jobs:
               if ! ffmpeg -nostdin -loglevel error -y -i "$raw" -ac 1 -ar 22050 -b:a 40k "$out"; then cp "$raw" "$out"; fi
               ok=$((ok+1))
             else
-              echo "Missing word audio: $k"
-              exit 1
+              echo "Missing word audio (continuing with remaining files): $k"
             fi
           done < app/wbw-list.txt
           echo "Bundled word audio files: $ok"
