@@ -1,5 +1,8 @@
 package tj.suluki.irfoni.presentation.encyclopedia
 
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Headphones
 import tj.suluki.irfoni.presentation.components.ListenBar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -169,9 +172,68 @@ fun ArticleScreen(nav: NavHostController, id: String) {
                     ListenBar(article.arabic, "art_${article.id}")
                 }
             }
+            ReadAloudBar(article.title + ".\n" + article.body, "read_${article.id}")
             OrnamentDivider()
             Text(article.body, style = MaterialTheme.typography.bodyLarge, color = SulukColors.Ivory)
             Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+
+/** «Гӯш кардан»: the phone reads a Tajik text aloud, like an audiobook. */
+@Composable
+fun ReadAloudBar(text: String, id: String) {
+    val c = LocalAppContainer.current
+    val speaking by c.reader.speaking.collectAsStateWithLifecycle()
+    val voice by c.reader.voice.collectAsStateWithLifecycle()
+    val active = speaking == id
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        tj.suluki.irfoni.presentation.components.ListenPill(
+            if (active) Icons.Filled.Stop else Icons.Filled.Headphones,
+            if (active) "Қатъ" else "Гӯш кардан (китоби овозӣ)",
+            active = active,
+        ) { if (active) c.reader.stop() else c.reader.speak(text, id) }
+        if (active && voice == "ru") {
+            Text(
+                "Дар телефон овози тоҷикӣ нест — бо овози русӣ хонда мешавад; талаффуз комил нест.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SulukColors.Muted,
+            )
+        }
+    }
+}
+
+/** Articles of one category (fiqh, books of the masters…). */
+@Composable
+fun ArticleListScreen(nav: NavHostController, category: String) {
+    val c = LocalAppContainer.current
+    val cat = ArticleCategory.entries.firstOrNull { it.name == category } ?: ArticleCategory.FIQH
+    val list = remember(cat) { c.contentRepository.articles().filter { it.category == cat } }
+    Column(Modifier.fillMaxSize()) {
+        SulukTopBar(cat.title, onBack = { nav.popBackStack() })
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                Text(
+                    when (cat) {
+                        ArticleCategory.FIQH -> "Асосҳои фиқҳ мувофиқи мазҳаби Имоми Аъзам Абуҳанифа (р) — аз «Нур-ул-изоҳ», «Мухтасар-ул-Қудурӣ» ва «Ҳидоя», ба забони содда. Барои масъалаҳои хос ба имом ва муфтӣ муроҷиат кунед."
+                        ArticleCategory.MASTERS -> "Аз китобҳои бузургони тариқат: Мавлавӣ, Аттор, Ғаззолӣ, Ҳуҷвирӣ, Саъдӣ, Ҷомӣ ва машоихи Хоҷагон. Ҳар мақоларо бо тугмаи «Гӯш кардан» ҳамчун китоби овозӣ шунидан мумкин аст."
+                        else -> cat.title
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SulukColors.Muted,
+                )
+            }
+            items(list, key = { it.id }) { a ->
+                GoldCard(onClick = { nav.navigate(Routes.article(a.id)) }) {
+                    Text(a.title, style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
+                    Spacer(Modifier.height(2.dp))
+                    Text(a.summary, style = MaterialTheme.typography.bodySmall, color = SulukColors.Ivory)
+                }
+            }
         }
     }
 }

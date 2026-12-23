@@ -38,7 +38,7 @@ object ContentRegistry {
     private val prayerIndex: Map<String, PrayerItem> by lazy { allPrayers.associateBy { it.id } }
     fun prayer(id: String) = prayerIndex[id]
     fun khatm(id: String) = Khatms.firstOrNull { it.id == id }
-    val allArticles: List<Article> by lazy { EncyclopediaArticles + PathArticles + NamazArticles }
+    val allArticles: List<Article> by lazy { EncyclopediaArticles + PathArticles + NamazArticles + FiqhArticles + MastersArticles }
     fun article(id: String) = allArticles.firstOrNull { it.id == id }
     fun namaz(id: String) = NamazTypes.firstOrNull { it.id == id }
     fun asma(n: Int) = AsmaulHusna.getOrNull(n)

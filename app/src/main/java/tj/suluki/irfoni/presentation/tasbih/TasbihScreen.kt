@@ -72,7 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import kotlinx.coroutines.launch
-import tj.suluki.irfoni.domain.model.AutoSpeed
+import tj.suluki.irfoni.presentation.components.AutoBeadBar
 import tj.suluki.irfoni.domain.model.Latifa
 import tj.suluki.irfoni.domain.model.Tariqa
 import tj.suluki.irfoni.presentation.components.ProgressRing
@@ -254,40 +254,7 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
             }
         }
 
-        if (state.mode == TasbihMode.MURAQABA) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Button(
-                    onClick = { vm.toggleAuto() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (state.auto) SulukColors.Jade else SulukColors.EmeraldLight,
-                        contentColor = if (state.auto) SulukColors.EmeraldNight else SulukColors.Ivory,
-                    ),
-                ) {
-                    Icon(if (state.auto) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Худкор", maxLines = 1)
-                }
-                AutoSpeed.entries.forEach { sp ->
-                    FilterChip(
-                        selected = state.settings.autoSpeed == sp,
-                        onClick = { vm.setSpeed(sp) },
-                        label = { Text(sp.title, maxLines = 1) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = SulukColors.Emerald,
-                            labelColor = SulukColors.Muted,
-                            selectedContainerColor = SulukColors.Gold.copy(alpha = 0.3f),
-                            selectedLabelColor = SulukColors.GoldLight,
-                        ),
-                    )
-                }
-            }
-        }
+        AutoBeadBar(running = state.auto, onToggle = { vm.toggleAuto() })
 
         if (state.mode == TasbihMode.MURAQABA) AmbientBar()
 

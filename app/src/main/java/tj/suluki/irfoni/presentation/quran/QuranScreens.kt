@@ -1,5 +1,16 @@
 package tj.suluki.irfoni.presentation.quran
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import tj.suluki.irfoni.presentation.components.sulukChipColors
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import tj.suluki.irfoni.presentation.components.SpeakDot
 import tj.suluki.irfoni.data.content.CourseLessons
 import androidx.compose.foundation.background
@@ -157,6 +168,10 @@ fun SurahScreen(nav: NavHostController, number: Int, startAyah: Int) {
     val player by c.quranAudio.state.collectAsStateWithLifecycle()
     val download by c.quranAudio.download.collectAsStateWithLifecycle()
     val ayahs by produceState<List<Ayah>?>(null, number) { value = c.quran.surah(number) }
+    val wbw by produceState<List<List<Pair<String, String>>>>(emptyList(), number, extra.showWbw) {
+        value = if (extra.showWbw) c.vocabData.wordByWord(number) else emptyList()
+    }
+    val speaking by c.speaker.speaking.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     var showOptions by remember { mutableStateOf(false) }
     var showSummary by remember { mutableStateOf(false) }
@@ -197,6 +212,29 @@ fun SurahScreen(nav: NavHostController, number: Int, startAyah: Int) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = extra.showWbw,
+                        onClick = { c.extra.update { it.copy(showWbw = !it.showWbw) } },
+                        label = { Text("Калима ба калима") },
+                        leadingIcon = { Icon(Icons.Filled.Translate, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        colors = sulukChipColors(),
+                    )
+                    FilterChip(
+                        selected = extra.showReading,
+                        onClick = { c.extra.update { it.copy(showReading = !it.showReading) } },
+                        label = { Text("Хониш") },
+                        colors = sulukChipColors(),
+                    )
+                    FilterChip(
+                        selected = extra.showMeaning,
+                        onClick = { c.extra.update { it.copy(showMeaning = !it.showMeaning) } },
+                        label = { Text("Тарҷума") },
+                        colors = sulukChipColors(),
+                    )
+                }
+            }
+            item {
                 GoldCard(highlight = true, onClick = { showSummary = !showSummary }) {
                     Text(info.arabicName, style = arabicStyle(settings.arabicScale, 30f))
                     Text("${info.name} — «${info.meaning}» · ${info.place} · ${info.ayahCount} оят", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -234,7 +272,13 @@ fun SurahScreen(nav: NavHostController, number: Int, startAyah: Int) {
                         Spacer(Modifier.weight(1f))
                         if (playing) Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = SulukColors.Jade)
                     }
-                    if (extra.showArabic) {
+                    val words = wbw.getOrNull(i)
+                    if (extra.showWbw && words != null) {
+                        Spacer(Modifier.height(6.dp))
+                        WordByWord(words, number, a.number, settings.arabicScale, speaking) { key, ar ->
+                            c.speaker.playWords(listOf(key), ar, "w_$key", extra.speechRate)
+                        }
+                    } else if (extra.showArabic) {
                         Spacer(Modifier.height(4.dp))
                         Text(a.arabic, style = arabicStyle(settings.arabicScale, 25f).copy(textAlign = TextAlign.End), modifier = Modifier.fillMaxWidth())
                     }
@@ -338,6 +382,7 @@ fun SurahScreen(nav: NavHostController, number: Int, startAyah: Int) {
                     ToggleRow("Матни арабӣ", extra.showArabic) { v -> c.extra.update { it.copy(showArabic = v) } }
                     ToggleRow("Хониши тоҷикӣ", extra.showReading) { v -> c.extra.update { it.copy(showReading = v) } }
                     ToggleRow("Маънои тоҷикӣ", extra.showMeaning) { v -> c.extra.update { it.copy(showMeaning = v) } }
+                    ToggleRow("Калима ба калима (маънои ҳар калима)", extra.showWbw) { v -> c.extra.update { it.copy(showWbw = v) } }
                     Spacer(Modifier.height(8.dp))
                     Text("Қорӣ", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold)
                     Reciters.forEach { r ->
@@ -359,6 +404,45 @@ fun SurahScreen(nav: NavHostController, number: Int, startAyah: Int) {
             confirmButton = { TextButton(onClick = { showOptions = false }) { Text("Хуб", color = SulukColors.Gold) } },
             containerColor = SulukColors.Emerald,
         )
+    }
+}
+
+/** Every word of an ayah with its Tajik meaning under it; tapping a word plays the qori's reading of it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WordByWord(
+    words: List<Pair<String, String>>,
+    surah: Int,
+    ayah: Int,
+    scale: Float,
+    speaking: String?,
+    onWord: (String, String) -> Unit,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            words.forEachIndexed { j, (ar, tj) ->
+                val key = "%03d_%03d_%03d".format(surah, ayah, j + 1)
+                val active = speaking == "w_$key"
+                Column(
+                    Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) SulukColors.Gold.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.04f))
+                        .clickable { onWord(key, ar) }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                        .widthIn(max = 150.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(ar, style = arabicStyle(scale, 22f))
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(tj, style = MaterialTheme.typography.labelSmall, color = SulukColors.GoldLight, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -394,7 +478,7 @@ fun TajwidScreen(nav: NavHostController) {
             padding = 12.dp,
         ) {
             Text("Нав омӯзанда ҳастед? → «Хондани арабӣ аз сифр»", style = MaterialTheme.typography.titleSmall, color = SulukColors.GoldLight)
-            Text("20 дарси кӯтоҳ бо овоз: алифбо, ҳаракатҳо, калимаҳо, Фотиҳа", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
+            Text("28 дарс бо тартиби «Муаллими сонӣ»: аз алиф то таҷвид ва 20 сураи кӯтоҳ калима ба калима", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
         }
         ChoiceChips(listOf(0, 1), tab, { if (it == 0) "Ҳарфҳо ва махраҷ" else "Дарсҳои таҷвид" }, { tab = it })
         if (tab == 0) {

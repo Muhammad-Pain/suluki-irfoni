@@ -4,6 +4,11 @@ import androidx.compose.runtime.LaunchedEffect
 import tj.suluki.irfoni.presentation.course.CourseQuizScreen
 import tj.suluki.irfoni.presentation.course.CourseLessonScreen
 import tj.suluki.irfoni.presentation.course.CourseScreen
+import tj.suluki.irfoni.presentation.vocab.VocabHomeScreen
+import tj.suluki.irfoni.presentation.vocab.VocabListScreen
+import tj.suluki.irfoni.presentation.vocab.VocabPiecesScreen
+import tj.suluki.irfoni.presentation.vocab.VocabSessionScreen
+import tj.suluki.irfoni.presentation.vocab.VocabWordScreen
 import tj.suluki.irfoni.presentation.rites.ZakatScreen
 import tj.suluki.irfoni.presentation.rites.RiteScreen
 import tj.suluki.irfoni.presentation.rites.RitesScreen
@@ -108,6 +113,20 @@ object Routes {
     const val ZAKAT = "zakat"
     const val COURSE = "course"
     const val COURSE_QUIZ = "course_quiz"
+    const val VOCAB = "vocab"
+    const val ZIKR_FLOWS = "zikr_flows"
+    const val HADITH = "hadith"
+    fun hadithList(col: String) = "hadith_list/$col"
+    fun hadith(col: String, n: Int) = "hadith_item/$col/$n"
+    fun hadithBooks(col: String) = "hadith_books/$col"
+    fun hadithChapter(col: String, book: Int) = "hadith_chapter/$col/$book"
+    fun articles(cat: String) = "articles/$cat"
+    const val KHATM_QURAN = "khatm_quran"
+    fun zikrFlow(id: String) = "zikr_flow/$id"
+    const val VOCAB_PIECES = "vocab_pieces"
+    fun vocabSession(mode: Int) = "vocab_session/$mode"
+    fun vocabList(unit: Int) = "vocab_list/$unit"
+    fun vocabWord(id: Int) = "vocab_word/$id"
 
     fun lesson(t: Tariqa, n: Int) = "lesson/${t.name}/$n"
     fun tasbih(t: Tariqa, n: Int, mode: Int = 0) = "tasbih?t=${t.name}&n=$n&m=$mode"
@@ -146,6 +165,7 @@ fun SulukNavHost() {
     // Pronunciation audio belongs to the screen that started it: stop it when the screen changes.
     LaunchedEffect(backStack?.id) {
         container.speaker.stop()
+        container.reader.stop()
         if (container.speaker.quranOwner.value != null) {
             container.quranAudio.stop()
             container.speaker.quranOwner.value = null
@@ -268,6 +288,30 @@ fun SulukNavHost() {
                 composable(Routes.COURSE) { CourseScreen(nav) }
                 composable("course/{id}") { entry -> CourseLessonScreen(nav, entry.arguments?.getString("id") ?: "") }
                 composable(Routes.COURSE_QUIZ) { CourseQuizScreen(nav) }
+                composable(Routes.VOCAB) { VocabHomeScreen(nav) }
+                composable(Routes.HADITH) { tj.suluki.irfoni.presentation.hadith.HadithHomeScreen(nav) }
+                composable("hadith_list/{c}") { e -> tj.suluki.irfoni.presentation.hadith.HadithListScreen(nav, e.arguments?.getString("c") ?: "nawawi") }
+                composable("hadith_item/{c}/{n}", arguments = listOf(navArgument("c") { type = NavType.StringType }, navArgument("n") { type = NavType.IntType })) { e ->
+                    tj.suluki.irfoni.presentation.hadith.HadithDetailScreen(nav, e.arguments?.getString("c") ?: "nawawi", e.arguments?.getInt("n") ?: 1)
+                }
+                composable("hadith_books/{c}") { e -> tj.suluki.irfoni.presentation.hadith.HadithBooksScreen(nav, e.arguments?.getString("c") ?: "bukhari") }
+                composable("hadith_chapter/{c}/{b}", arguments = listOf(navArgument("c") { type = NavType.StringType }, navArgument("b") { type = NavType.IntType })) { e ->
+                    tj.suluki.irfoni.presentation.hadith.HadithChapterScreen(nav, e.arguments?.getString("c") ?: "bukhari", e.arguments?.getInt("b") ?: 1)
+                }
+                composable("articles/{cat}") { e -> tj.suluki.irfoni.presentation.encyclopedia.ArticleListScreen(nav, e.arguments?.getString("cat") ?: "FIQH") }
+                composable(Routes.KHATM_QURAN) { tj.suluki.irfoni.presentation.quran.KhatmQuranScreen(nav) }
+                composable(Routes.ZIKR_FLOWS) { tj.suluki.irfoni.presentation.zikr.ZikrFlowsScreen(nav) }
+                composable("zikr_flow/{id}") { entry -> tj.suluki.irfoni.presentation.zikr.ZikrFlowScreen(nav, entry.arguments?.getString("id") ?: "") }
+                composable(Routes.VOCAB_PIECES) { VocabPiecesScreen(nav) }
+                composable("vocab_session/{m}", arguments = listOf(navArgument("m") { type = NavType.IntType })) { entry ->
+                    VocabSessionScreen(nav, entry.arguments?.getInt("m") ?: 0)
+                }
+                composable("vocab_list/{u}", arguments = listOf(navArgument("u") { type = NavType.IntType })) { entry ->
+                    VocabListScreen(nav, entry.arguments?.getInt("u") ?: 0)
+                }
+                composable("vocab_word/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { entry ->
+                    VocabWordScreen(nav, entry.arguments?.getInt("id") ?: 1)
+                }
                 composable(Routes.CALENDAR) { CalendarScreen(nav) }
                 composable(Routes.FAVORITES) { FavoritesScreen(nav) }
                 composable(Routes.SEARCH) { GlobalSearchScreen(nav) }

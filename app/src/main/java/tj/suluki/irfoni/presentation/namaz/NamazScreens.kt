@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.namaz
 
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import java.time.temporal.ChronoField
@@ -119,6 +120,9 @@ fun NamazScreen(nav: NavHostController) {
             ) {
                 item {
                     NavRow("Вақтҳои намоз ва қибла", "Ҳисоби вақт барои шаҳри шумо ва самти Каъба", Icons.Filled.AccessTime, { nav.navigate(Routes.PRAYER_TIMES) })
+                }
+                item {
+                    NavRow("Зикрҳои баъди намоз", "Истиғфор, Оят-ул-курсӣ, 33×3, таҳлил — худкор", Icons.Filled.Autorenew, { nav.navigate(Routes.zikrFlow("after_prayer")) })
                 }
                 NamazKind.entries.forEach { kind ->
                     val list = NamazTypes.filter { it.kind == kind }

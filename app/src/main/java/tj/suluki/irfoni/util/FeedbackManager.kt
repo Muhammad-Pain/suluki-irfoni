@@ -23,6 +23,20 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 
+/** Sound of one counted bead (tasbih): synthesised in the app, no audio files. */
+enum class BeadSound(val title: String) {
+    WOOD("Тасбеҳи чӯбӣ"),
+    GLASS("Тасбеҳи шишагӣ"),
+    RAIN("Қатраи борон"),
+    WATER("Қатраи об"),
+    STONE("Санги ақиқ"),
+    NONE("Бе садо");
+
+    companion object {
+        fun from(name: String?) = entries.firstOrNull { it.name == name } ?: WOOD
+    }
+}
+
 /**
  * Offline sound + haptics. The soothing bead click and completion chimes are synthesised
  * once into small WAV files (no bundled audio, no network) and played through SoundPool.
@@ -46,6 +60,13 @@ class FeedbackManager(
     @Volatile private var clickId = 0
     @Volatile private var stepId = 0
     @Volatile private var chimeId = 0
+    @Volatile private var glassId = 0
+    @Volatile private var rainId = 0
+    @Volatile private var waterId = 0
+    @Volatile private var stoneId = 0
+
+    /** Chosen bead sound, kept in sync with the settings by the app container. */
+    @Volatile var bead: BeadSound = BeadSound.WOOD
     private val loaded = HashSet<Int>()
 
     private val toneGenerator: ToneGenerator? = try {
@@ -78,6 +99,10 @@ class FeedbackManager(
                 clickId = soundPool.load(click.path, 1)
                 stepId = soundPool.load(step.path, 1)
                 chimeId = soundPool.load(chime.path, 1)
+                glassId = soundPool.load(writeWav(File(dir, "glass_v1.wav"), synthGlass()).path, 1)
+                rainId = soundPool.load(writeWav(File(dir, "rain_v1.wav"), synthDrop(1150.0, 2300.0, 0.055, 0.0)).path, 1)
+                waterId = soundPool.load(writeWav(File(dir, "water_v1.wav"), synthDrop(520.0, 1350.0, 0.11, 0.35)).path, 1)
+                stoneId = soundPool.load(writeWav(File(dir, "stone_v1.wav"), synthStone()).path, 1)
             } catch (e: Exception) {
                 // Sound is optional; haptics and the fallback tone still work.
             }
@@ -88,11 +113,24 @@ class FeedbackManager(
 
     fun tick(soft: Boolean = false) {
         val s = settings.value
-        if (s.soundEnabled) {
-            if (isLoaded(clickId)) soundPool.play(clickId, if (soft) 0.35f else 0.7f, if (soft) 0.35f else 0.7f, 1, 0, 1f)
-            else toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 25)
-        }
+        if (s.soundEnabled) playBead(bead, if (soft) 0.6f else 0.75f)
         if (s.vibrationEnabled && !soft) vibrate(VibrationEffect.createOneShot(16, 80))
+    }
+
+    /** Plays one bead sound (also used to preview the choice in the settings). */
+    fun playBead(b: BeadSound, volume: Float = 0.75f) {
+        val id = when (b) {
+            BeadSound.WOOD -> clickId
+            BeadSound.GLASS -> glassId
+            BeadSound.RAIN -> rainId
+            BeadSound.WATER -> waterId
+            BeadSound.STONE -> stoneId
+            BeadSound.NONE -> return
+        }
+        // slight random pitch so a long run of beads sounds natural
+        val rate = 0.96f + (System.nanoTime() % 9) / 100f
+        if (isLoaded(id)) soundPool.play(id, volume, volume, 1, 0, rate)
+        else if (b == BeadSound.WOOD) toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 25)
     }
 
     fun stepDone() {
@@ -136,6 +174,63 @@ class FeedbackManager(
             val v = 0.55 * env * (sin(2 * PI * 1850 * t) + 0.45 * sin(2 * PI * 2900 * t) + 0.25 * sin(2 * PI * 950 * t)) +
                 0.35 * noise * noiseEnv
             out[i] = (v.coerceIn(-1.0, 1.0) * 26000).toInt().toShort()
+        }
+        return out
+    }
+
+    /** Two glass beads touching: bright inharmonic partials, a second smaller click after 22 ms. */
+    private fun synthGlass(): ShortArray {
+        val n = (rate * 0.16).toInt()
+        val out = ShortArray(n)
+        val partials = listOf(3150.0 to 1.0, 4720.0 to 0.55, 6230.0 to 0.35, 8410.0 to 0.18)
+        for (i in 0 until n) {
+            val t = i.toDouble() / rate
+            var v = 0.0
+            for ((k, hit) in listOf(0.0 to 1.0, 0.022 to 0.55).withIndex()) {
+                val tt = t - hit.first
+                if (tt < 0) continue
+                partials.forEachIndexed { idx, (f, a) ->
+                    v += hit.second * a * exp(-tt / (0.035 - idx * 0.006)) * sin(2 * PI * f * (1 + k * 0.03) * tt)
+                }
+            }
+            out[i] = (v / 2.1 * 0.9).coerceIn(-1.0, 1.0).times(30000).toInt().toShort()
+        }
+        return out
+    }
+
+    /** A water drop: a short sine whose pitch rises quickly (bubble resonance); [splash] adds a softer echo drop. */
+    private fun synthDrop(f0: Double, f1: Double, length: Double, splash: Double): ShortArray {
+        val n = (rate * (length * 3.2 + 0.05)).toInt()
+        val out = ShortArray(n)
+        var phase = 0.0
+        var phase2 = 0.0
+        for (i in 0 until n) {
+            val t = i.toDouble() / rate
+            val f = f0 + (f1 - f0) * min(1.0, t / length)
+            phase += 2 * PI * f / rate
+            val env = (if (t < 0.002) t / 0.002 else 1.0) * exp(-t / (length * 0.55))
+            var v = sin(phase) * env
+            if (splash > 0) {
+                val t2 = t - length * 1.4
+                if (t2 > 0) {
+                    phase2 += 2 * PI * (f0 * 1.3 + (f1 - f0) * min(1.0, t2 / length)) / rate
+                    v += splash * sin(phase2) * exp(-t2 / (length * 0.5))
+                }
+            }
+            out[i] = (v * 0.8).coerceIn(-1.0, 1.0).times(30000).toInt().toShort()
+        }
+        return out
+    }
+
+    /** A polished stone bead: lower, rounder click than wood. */
+    private fun synthStone(): ShortArray {
+        val n = (rate * 0.12).toInt()
+        val out = ShortArray(n)
+        for (i in 0 until n) {
+            val t = i.toDouble() / rate
+            val env = exp(-t / 0.022)
+            val v = env * (0.7 * sin(2 * PI * 1250 * t) + 0.35 * sin(2 * PI * 2480 * t) + 0.2 * sin(2 * PI * 640 * t))
+            out[i] = (v * 0.8).coerceIn(-1.0, 1.0).times(30000).toInt().toShort()
         }
         return out
     }

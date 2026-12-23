@@ -38,6 +38,16 @@ data class ExtraSettings(
     val notifyPrayers: Set<String> = emptySet(),
     val notifyBefore: Int = 0,
     val notifyFriday: Boolean = false,
+    /** Quran reader: show the Tajik meaning under every word. */
+    val showWbw: Boolean = false,
+    /** Tasbih: bead sound (WOOD, RAIN, WATER, GLASS, NONE) and the automatic counting interval in ms. */
+    val beadSound: String = "WOOD",
+    val autoMs: Int = 1300,
+    /** Khatm al-Quran plan: days (0 = none), start day (epoch day), finished juz, completed khatms. */
+    val khatmPlanDays: Int = 0,
+    val khatmPlanStart: Long = 0,
+    val khatmJuzDone: Set<String> = emptySet(),
+    val khatmCount: Int = 0,
 )
 
 class ExtraStore(context: Context) {
@@ -68,6 +78,13 @@ class ExtraStore(context: Context) {
         notifyPrayers = prefs.getStringSet("notify_prayers", emptySet())?.toSet() ?: emptySet(),
         notifyBefore = prefs.getInt("notify_before", 0),
         notifyFriday = prefs.getBoolean("notify_friday", false),
+        showWbw = prefs.getBoolean("q_wbw", false),
+        beadSound = prefs.getString("bead", "WOOD") ?: "WOOD",
+        autoMs = prefs.getInt("auto_ms", 1300),
+        khatmPlanDays = prefs.getInt("khatm_days", 0),
+        khatmPlanStart = prefs.getLong("khatm_start", 0),
+        khatmJuzDone = prefs.getStringSet("khatm_juz", emptySet())?.toSet() ?: emptySet(),
+        khatmCount = prefs.getInt("khatm_count", 0),
     )
 
     fun update(block: (ExtraSettings) -> ExtraSettings) {
@@ -95,6 +112,13 @@ class ExtraStore(context: Context) {
             .putStringSet("notify_prayers", HashSet(n.notifyPrayers))
             .putInt("notify_before", n.notifyBefore)
             .putBoolean("notify_friday", n.notifyFriday)
+            .putBoolean("q_wbw", n.showWbw)
+            .putString("bead", n.beadSound)
+            .putInt("auto_ms", n.autoMs)
+            .putInt("khatm_days", n.khatmPlanDays)
+            .putLong("khatm_start", n.khatmPlanStart)
+            .putStringSet("khatm_juz", HashSet(n.khatmJuzDone))
+            .putInt("khatm_count", n.khatmCount)
             .apply()
         _state.value = n
     }

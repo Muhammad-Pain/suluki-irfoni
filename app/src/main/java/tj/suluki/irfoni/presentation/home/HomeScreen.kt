@@ -1,5 +1,33 @@
 package tj.suluki.irfoni.presentation.home
 
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.LocalLibrary
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Translate
@@ -147,28 +175,7 @@ fun HomeScreen(nav: NavHostController) {
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = 18.dp, start = 20.dp, end = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                ArabicText("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", size = 22f)
-                Spacer(Modifier.height(6.dp))
-                Text("Сулуки Ирфонӣ", style = MaterialTheme.typography.displaySmall, color = SulukColors.GoldLight)
-                Text("Ҷалол-ул-қулуб · Вазоифи сулук", style = MaterialTheme.typography.bodyMedium, color = SulukColors.Muted)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    DateUtil.formatToday() + "  ·  " + DateUtil.hijriToday(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SulukColors.Gold.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Center,
-                )
-                OrnamentDivider()
-            }
-        }
+        item { AnimatedHeader() }
         item { NextPrayerCard(nav) }
         item { TariqaSwitcher(selected = tariqa, onSelect = vm::selectTariqa) }
 
@@ -218,32 +225,63 @@ fun HomeScreen(nav: NavHostController) {
             }
         }
 
-        item { SectionTitle("Бахшҳо", Modifier.padding(horizontal = 16.dp)) }
-        item {
-            val currentNumber = progress?.current?.lesson?.number ?: 1
-            val tiles = listOf(
-                Triple("Қуръон", Icons.AutoMirrored.Filled.MenuBook) { nav.navigateTab(Routes.QURAN) },
-                Triple("Хондани арабӣ", Icons.Filled.Translate) { nav.navigate(Routes.COURSE) },
-                Triple("Намоз", Icons.Filled.Mosque) { nav.navigate(Routes.NAMAZ) },
-                Triple("Хутба, никоҳ, маросим", Icons.Filled.Celebration) { nav.navigate(Routes.RITES) },
-                Triple("Вақти намоз ва қибла", Icons.Filled.Explore) { nav.navigate(Routes.PRAYER_TIMES) },
-                Triple("Дуоҳо", Icons.Filled.FrontHand) { nav.navigate(Routes.DUAS) },
-                Triple("Тасбеҳ ва 99 ном", Icons.Filled.Grain) { nav.navigateTab(Routes.ZIKR) },
-                Triple("Муроқиба ва най", Icons.Filled.Visibility) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 2)) },
-                Triple("Дуруду хатм", Icons.Filled.AutoAwesome) { nav.navigate(Routes.PRAYERS) },
-                Triple("Вирди ҳаррӯза", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
-                Triple("Роҳи наздикӣ", Icons.Filled.Route) { nav.navigate(Routes.article("path_faster")) },
-                Triple("Машоих ва силсила", Icons.Filled.AccountTree) { nav.navigate(Routes.SHEIKHS) },
-                Triple("Донишнома", Icons.Filled.Spa) { nav.navigate(Routes.ENCYCLOPEDIA) },
-                Triple("Тақвим", Icons.Filled.CalendarMonth) { nav.navigate(Routes.CALENDAR) },
-            )
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                tiles.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { (title, icon, go) -> Tile(title, icon, Modifier.weight(1f), go) }
-                    }
-                }
-            }
+        item { VocabQuickCard(nav) }
+        item { DailyLightCard(nav) }
+        val currentNumber = progress?.current?.lesson?.number ?: 1
+        val sections = listOf(
+            HomeSectionData(
+                "Роҳи ирфон", "Сулук, зикр ва суҳбати пирон", SulukColors.Gold,
+                listOf(
+                    HomeEntry("Сабақҳои сулук", Icons.Filled.AutoStories) { nav.navigateTab(Routes.LESSONS) },
+                    HomeEntry("Муроқиба ва най", Icons.Filled.Visibility) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 2)) },
+                    HomeEntry("Силсилаи зикрҳо", Icons.Filled.Autorenew, isNew = true) { nav.navigate(Routes.ZIKR_FLOWS) },
+                    HomeEntry("Роҳи наздикӣ", Icons.Filled.Route) { nav.navigate(Routes.article("path_faster")) },
+                    HomeEntry("Машоих ва силсила", Icons.Filled.AccountTree) { nav.navigate(Routes.SHEIKHS) },
+                    HomeEntry("Китобҳои бузургон", Icons.Filled.LocalLibrary, isNew = true) { nav.navigate(Routes.articles("MASTERS")) },
+                    HomeEntry("Вирди ҳаррӯза", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
+                    HomeEntry("Ҳикояҳои ирфонӣ", Icons.Filled.Spa) { nav.navigate(Routes.IRFANI_LIBRARY) },
+                    HomeEntry("Дафтари мурид", Icons.Filled.EditNote) { nav.navigate(Routes.JOURNAL) },
+                ),
+            ),
+            HomeSectionData(
+                "Қуръон", "Хондан, фаҳмидан ва хатм", SulukColors.Jade,
+                listOf(
+                    HomeEntry("Қуръон калима ба калима", Icons.AutoMirrored.Filled.MenuBook) { nav.navigateTab(Routes.QURAN) },
+                    HomeEntry("Калимаҳои Қуръон", Icons.Filled.School, isNew = true) { nav.navigate(Routes.VOCAB) },
+                    HomeEntry("Хондан аз алиф", Icons.Filled.Translate) { nav.navigate(Routes.COURSE) },
+                    HomeEntry("Таҷвид", Icons.Filled.RecordVoiceOver) { nav.navigate(Routes.TAJWID) },
+                    HomeEntry("Хатми Қуръон", Icons.Filled.TaskAlt, isNew = true) { nav.navigate(Routes.KHATM_QURAN) },
+                    HomeEntry("Дуруду хатмҳо", Icons.Filled.AutoAwesome) { nav.navigate(Routes.PRAYERS) },
+                ),
+            ),
+            HomeSectionData(
+                "Ибодат", "Намоз, зикр ва дуо", Color(0xFF6FC8E8),
+                listOf(
+                    HomeEntry("Намоз", Icons.Filled.Mosque) { nav.navigate(Routes.NAMAZ) },
+                    HomeEntry("Вақти намоз ва қибла", Icons.Filled.Explore) { nav.navigate(Routes.PRAYER_TIMES) },
+                    HomeEntry("Зикри баъди намоз", Icons.Filled.Grain, isNew = true) { nav.navigate(Routes.zikrFlow("after_prayer")) },
+                    HomeEntry("Тасбеҳ ва 99 ном", Icons.Filled.SelfImprovement) { nav.navigateTab(Routes.ZIKR) },
+                    HomeEntry("Дуоҳо", Icons.Filled.FrontHand) { nav.navigate(Routes.DUAS) },
+                    HomeEntry("Субҳ ва шом", Icons.Filled.WbTwilight, isNew = true) { nav.navigate(Routes.zikrFlow("morning")) },
+                ),
+            ),
+            HomeSectionData(
+                "Илм", "Ҳадис, фиқҳ ва маросим", Color(0xFFFFB86B),
+                listOf(
+                    HomeEntry("Ҳадисҳо", Icons.Filled.FormatQuote, isNew = true) { nav.navigate(Routes.HADITH) },
+                    HomeEntry("Фиқҳи ҳанафӣ", Icons.Filled.Gavel, isNew = true) { nav.navigate(Routes.articles("FIQH")) },
+                    HomeEntry("Хутба, никоҳ, маросим", Icons.Filled.Celebration) { nav.navigate(Routes.RITES) },
+                    HomeEntry("Донишнома", Icons.Filled.Info) { nav.navigate(Routes.ENCYCLOPEDIA) },
+                    HomeEntry("Тақвим", Icons.Filled.CalendarMonth) { nav.navigate(Routes.CALENDAR) },
+                    HomeEntry("Закот", Icons.Filled.Calculate) { nav.navigate(Routes.ZAKAT) },
+                ),
+            ),
+        )
+        var index = 0
+        sections.forEach { sec ->
+            val first = index
+            index += sec.items.size
+            item(key = "sec_${sec.title}") { HomeSection(sec, first) }
         }
         item { WeekChart() }
         item {
@@ -334,11 +372,21 @@ fun MoreScreen(nav: NavHostController) {
             Entry("Намоз", "Ҳамаи намозҳо, тартиб, ният ва аҳком", Icons.Filled.Mosque) { nav.navigate(Routes.NAMAZ) },
             Entry("Вақти намоз ва қибла", "Шаҳр ё GPS, компаси қибла", Icons.Filled.Explore) { nav.navigate(Routes.PRAYER_TIMES) },
             Entry("Дуоҳо", "Шифо, кушоиш, сафар, илм, ҳифз…", Icons.Filled.FrontHand) { nav.navigate(Routes.DUAS) },
+            Entry("Силсилаи зикрҳо", "Баъди намоз, субҳ, шом, вирди нақшбандӣ — худкор", Icons.Filled.Autorenew) { nav.navigate(Routes.ZIKR_FLOWS) },
             Entry("Дурудҳо ва хатмҳо", "Хатми Хоҷагон ва дигар хатмҳо", Icons.Filled.AutoAwesome) { nav.navigate(Routes.PRAYERS) },
-            Entry("Хондани арабӣ аз сифр", "Алифбо то Фотиҳа — бо овоз ва санҷиш", Icons.Filled.Translate) { nav.navigate(Routes.COURSE) },
-            Entry("Омӯзиши Қуръон", "Ҳарфҳо, махраҷ ва таҷвид", Icons.Filled.School) { nav.navigate(Routes.TAJWID) },
             Entry("Хутба, никоҳ ва маросим", "Ҷумъа, ид, никоҳ, таваллуд, ҷаноза, закот, қурбонӣ", Icons.Filled.Celebration) { nav.navigate(Routes.RITES) },
             Entry("Ҳисобкунаки закот", "Нисоб ва 2,5% — худкор", Icons.Filled.Calculate) { nav.navigate(Routes.ZAKAT) },
+        ),
+        "Қуръон" to listOf(
+            Entry("Калимаҳои Қуръон", "1100 калима = 90% Қуръон · ҳар рӯз каме", Icons.Filled.School) { nav.navigate(Routes.VOCAB) },
+            Entry("Хондани арабӣ аз алиф", "28 дарс: алифбо то таҷвид ва сураҳо", Icons.Filled.Translate) { nav.navigate(Routes.COURSE) },
+            Entry("Таҷвид", "Ҳарфҳо, махраҷ ва қоидаҳо", Icons.Filled.RecordVoiceOver) { nav.navigate(Routes.TAJWID) },
+            Entry("Хатми Қуръон", "30 пора, нақша ва дуои хатм", Icons.Filled.TaskAlt) { nav.navigate(Routes.KHATM_QURAN) },
+        ),
+        "Илм" to listOf(
+            Entry("Ҳадисҳо", "Арбаъини Нававӣ, Қудсӣ, Бухорӣ ва Муслим", Icons.Filled.FormatQuote) { nav.navigate(Routes.HADITH) },
+            Entry("Фиқҳи ҳанафӣ", "Таҳорат, намоз, рӯза, ҳаҷ ва дигар", Icons.Filled.Gavel) { nav.navigate(Routes.articles("FIQH")) },
+            Entry("Китобҳои бузургон", "Нақшбанд, Румӣ, Аттор, Ғаззолӣ, Ҷомӣ…", Icons.Filled.LocalLibrary) { nav.navigate(Routes.articles("MASTERS")) },
         ),
         "Сулук" to listOf(
             Entry("Роҳи наздикӣ ва вазифаи ҳаррӯза", "Чӣ гуна зудтар ба Ҳақ расид", Icons.Filled.Route) { nav.navigate(Routes.article("path_faster")) },
@@ -438,5 +486,213 @@ private fun WeekChart() {
             }
         }
         Text("Ҳадди аксар: $max · Ҳамагӣ дар 14 рӯз: ${days.sumOf { it.second }}", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
+    }
+}
+
+
+// --- Animated home ----------------------------------------------------------------------
+
+private object HomeIntro {
+    /** The entrance animation plays once per app start, not every time the home tab returns. */
+    var played = false
+}
+
+private data class HomeEntry(val title: String, val icon: ImageVector, val isNew: Boolean = false, val go: () -> Unit)
+
+private data class HomeSectionData(val title: String, val subtitle: String, val accent: Color, val items: List<HomeEntry>)
+
+@Composable
+private fun AnimatedHeader() {
+    val inf = rememberInfiniteTransition(label = "header")
+    val rot by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(90_000, easing = LinearEasing)), label = "rot")
+    val pulse by inf.animateFloat(0.45f, 1f, infiniteRepeatable(tween(3600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
+    val twinkle by inf.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "twinkle")
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .height(230.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = center
+            val r = size.minDimension * 0.40f
+            drawCircle(
+                Brush.radialGradient(listOf(SulukColors.Gold.copy(alpha = 0.30f * pulse), Color.Transparent), center = c, radius = r * 1.6f),
+                radius = r * 1.6f,
+                center = c,
+            )
+            val stroke = Stroke(width = 1.4.dp.toPx())
+            for (layer in 0..1) {
+                val side = if (layer == 0) r * 1.55f else r * 1.05f
+                val a = if (layer == 0) 0.55f else 0.35f
+                val turn = if (layer == 0) rot else -rot * 1.5f
+                for (k in 0..1) {
+                    rotate(turn + 45f * k, c) {
+                        drawRect(
+                            SulukColors.Gold.copy(alpha = a * (0.6f + 0.4f * pulse)),
+                            topLeft = Offset(c.x - side / 2, c.y - side / 2),
+                            size = Size(side, side),
+                            style = stroke,
+                        )
+                    }
+                }
+            }
+            drawCircle(SulukColors.Gold.copy(alpha = 0.35f), radius = r * 1.12f, center = c, style = Stroke(width = 1.dp.toPx()))
+            // twinkling lights around the medallion
+            for (i in 0 until 24) {
+                val ang = (i / 24f) * 6.2832f + rot / 57.3f * 0.25f
+                val rr = r * (1.25f + 0.08f * kotlin.math.sin(twinkle * 2 + i))
+                val p = Offset(c.x + rr * kotlin.math.cos(ang), c.y + rr * kotlin.math.sin(ang))
+                val al = 0.25f + 0.6f * ((kotlin.math.sin(twinkle + i * 1.7f) + 1f) / 2f)
+                drawCircle(SulukColors.GoldLight.copy(alpha = al), radius = (if (i % 3 == 0) 2.6f else 1.6f).dp.toPx(), center = p)
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            ArabicText("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", size = 20f)
+            Text("Сулуки Ирфонӣ", style = MaterialTheme.typography.displaySmall, color = SulukColors.GoldLight, fontWeight = FontWeight.SemiBold)
+            Text("Ҷалол-ул-қулуб · Вазоифи сулук", style = MaterialTheme.typography.bodyMedium, color = SulukColors.Muted)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                DateUtil.formatToday() + "  ·  " + DateUtil.hijriToday(),
+                style = MaterialTheme.typography.labelMedium,
+                color = SulukColors.Gold.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeSection(sec: HomeSectionData, firstIndex: Int) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 4.dp, height = 22.dp).background(sec.accent, RoundedCornerShape(2.dp)))
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(sec.title, style = MaterialTheme.typography.titleLarge, color = SulukColors.GoldLight, fontWeight = FontWeight.Bold)
+                Text(sec.subtitle, style = MaterialTheme.typography.labelSmall, color = SulukColors.Muted)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        sec.items.chunked(3).forEachIndexed { r, row ->
+            Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEachIndexed { k, e -> AnimatedTile(e, sec.accent, firstIndex + r * 3 + k, Modifier.weight(1f)) }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(2500)
+        HomeIntro.played = true
+    }
+}
+
+@Composable
+private fun AnimatedTile(e: HomeEntry, accent: Color, index: Int, modifier: Modifier) {
+    val appear = remember { Animatable(if (HomeIntro.played) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (appear.value < 1f) {
+            kotlinx.coroutines.delay(45L * index)
+            appear.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
+        }
+    }
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier
+            .height(108.dp)
+            .graphicsLayer {
+                alpha = appear.value
+                translationY = (1f - appear.value) * 60f
+                val sc = 0.9f + 0.1f * appear.value
+                scaleX = sc
+                scaleY = sc
+            }
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.22f), Color(0xFF0A3327), Color(0xFF072219))))
+            .border(1.dp, Brush.linearGradient(listOf(accent.copy(alpha = 0.7f), SulukColors.Gold.copy(alpha = 0.12f))), shape)
+            .clickable(onClick = e.go)
+            .padding(8.dp),
+    ) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.45f), accent.copy(alpha = 0.08f))), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(e.icon, contentDescription = null, tint = SulukColors.Ivory, modifier = Modifier.size(24.dp))
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                e.title,
+                style = MaterialTheme.typography.labelLarge,
+                color = SulukColors.Ivory,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                lineHeight = 15.sp,
+            )
+        }
+        if (e.isNew) {
+            Text(
+                "нав",
+                style = MaterialTheme.typography.labelSmall,
+                color = SulukColors.EmeraldNight,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .background(SulukColors.GoldLight, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VocabQuickCard(nav: NavHostController) {
+    val c = LocalAppContainer.current
+    val p by c.vocab.state.collectAsStateWithLifecycle()
+    GoldCard(Modifier.padding(horizontal = 16.dp), onClick = { nav.navigate(Routes.VOCAB) }, padding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
+                ProgressRing(p.newToday.toFloat() / p.dailyGoal.coerceAtLeast(1), Modifier.size(50.dp), stroke = 5.dp, color = SulukColors.Jade)
+                Icon(Icons.Filled.School, contentDescription = null, tint = SulukColors.GoldLight)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Калимаҳои Қуръон", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory)
+                Text(
+                    if (p.learnedCount == 0) "470 калима — 80% Қуръон. Ҳар рӯз 10 калима бо овози қорӣ."
+                    else "Имрӯз ${p.newToday}/${p.dailyGoal} · ${p.learnedCount} калима омӯхтед · 🔥 ${p.streak}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SulukColors.Muted,
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = SulukColors.Gold)
+        }
+    }
+}
+
+/** «Нури рӯз»: a hadith for today (from the Forty of an-Nawawi and the Forty Qudsi) and the wisdom of the day. */
+@Composable
+private fun DailyLightCard(nav: NavHostController) {
+    val c = LocalAppContainer.current
+    val h by produceState<tj.suluki.irfoni.data.hadith.TranslatedHadith?>(null) {
+        val all = c.hadith.translated("nawawi") + c.hadith.translated("qudsi")
+        value = all[(java.time.LocalDate.now().toEpochDay() % all.size).toInt()]
+    }
+    val hd = h ?: return
+    GoldCard(Modifier.padding(horizontal = 16.dp), highlight = true, onClick = { nav.navigate(Routes.hadith(hd.collection, hd.number)) }) {
+        Text("Нури рӯз · ҳадис", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold)
+        Text(hd.title, style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            hd.tajik,
+            style = MaterialTheme.typography.bodyMedium,
+            color = SulukColors.Ivory,
+            maxLines = 4,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Text(hd.source, style = MaterialTheme.typography.labelSmall, color = SulukColors.Muted)
     }
 }

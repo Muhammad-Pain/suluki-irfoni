@@ -254,6 +254,13 @@ fun FavoritesScreen(nav: NavHostController) {
                         "prayer" -> nav.navigate(Routes.prayer(f.id))
                         "surah" -> nav.navigate(Routes.surah(f.id.removePrefix("surah_").toIntOrNull() ?: 1, 1))
                         "article" -> nav.navigate(Routes.article(f.id))
+                        "hadith" -> {
+                            // ids: hadith_<collection>_<number>
+                            val parts = f.id.removePrefix("hadith_").split('_')
+                            val col = parts.getOrNull(0) ?: "nawawi"
+                            val n = parts.getOrNull(1)?.toIntOrNull() ?: 1
+                            if (col == "nawawi" || col == "qudsi") nav.navigate(Routes.hadith(col, n)) else nav.navigate(Routes.hadithBooks(col))
+                        }
                     }
                 })
             }
@@ -265,6 +272,7 @@ private fun kindLabel(kind: String) = when (kind) {
     "prayer" -> "Дуо ва зикр"
     "surah" -> "Сура"
     "article" -> "Мақола"
+    "hadith" -> "Ҳадис"
     else -> ""
 }
 

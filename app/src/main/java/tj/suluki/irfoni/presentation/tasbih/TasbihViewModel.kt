@@ -162,7 +162,6 @@ class TasbihViewModel(
 
     fun setMode(m: TasbihMode) {
         mode.value = m
-        if (m != TasbihMode.MURAQABA) stopAuto()
     }
 
     fun selectLesson(number: Int) {
@@ -192,7 +191,7 @@ class TasbihViewModel(
         auto.value = true
         autoJob = viewModelScope.launch {
             while (isActive) {
-                delay(c.settings.value.autoSpeed.intervalMs)
+                delay(c.extra.state.value.autoMs.toLong().coerceAtLeast(300L))
                 tap(fromAuto = true)
             }
         }

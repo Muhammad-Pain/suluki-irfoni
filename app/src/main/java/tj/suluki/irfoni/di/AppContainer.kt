@@ -12,6 +12,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -67,4 +68,15 @@ class AppContainer(context: Context) {
 
     // v3: Arabic pronunciation (phone TTS + Quran word audio)
     val speaker = Speaker(context.applicationContext).also { it.preferredVoice = extra.state.value.ttsVoice }
+
+    // v4: Quran vocabulary course
+    val vocabData = tj.suluki.irfoni.data.vocab.VocabData(context.applicationContext)
+    val vocab = tj.suluki.irfoni.data.vocab.VocabStore(context.applicationContext)
+    val hadith = tj.suluki.irfoni.data.hadith.HadithRepository(context.applicationContext)
+    val reader = tj.suluki.irfoni.util.ReadAloud(context.applicationContext)
+
+    init {
+        // the tasbih bead sound follows the settings
+        appScope.launch { extra.state.collect { feedback.bead = tj.suluki.irfoni.util.BeadSound.from(it.beadSound) } }
+    }
 }

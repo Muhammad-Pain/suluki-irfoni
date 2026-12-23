@@ -151,6 +151,8 @@ enum class ArticleCategory(val title: String) {
     NAMAZ("Намоз ва таҳорат"),
     QURAN("Қуръон ва таҷвид"),
     SHEIKHS("Машоих ва силсила"),
+    FIQH("Фиқҳи ҳанафӣ"),
+    MASTERS("Китобҳои бузургон"),
 }
 
 data class Article(

@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.zikr
 
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -108,6 +109,20 @@ fun ZikrHubScreen(nav: NavHostController) {
                 Icon(Icons.Filled.Visibility, contentDescription = null, tint = SulukColors.GoldLight)
                 Text("Муроқиба", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory)
                 Text("Нафас, нур, садои най", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted, maxLines = 1)
+            }
+        }
+        GoldCard(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            padding = 12.dp,
+            onClick = { nav.navigate(Routes.ZIKR_FLOWS) },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Autorenew, contentDescription = null, tint = SulukColors.GoldLight)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Силсилаи зикрҳо — худкор", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory)
+                    Text("Баъди намоз: Оят-ул-курсӣ → 33 субҳоналлоҳ → … худ ба худ мегузарад", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted, maxLines = 2)
+                }
             }
         }
         ChoiceChips(listOf(0, 1, 2), tab, { listOf("Ҳамаи зикрҳо", "99 номи Аллоҳ", "Дурудҳо")[it] }, { tab = it })
