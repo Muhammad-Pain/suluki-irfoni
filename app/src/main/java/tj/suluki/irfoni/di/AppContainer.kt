@@ -5,6 +5,8 @@ import tj.suluki.irfoni.data.extra.FavoritesRepository
 import tj.suluki.irfoni.data.quran.QuranRepository
 import tj.suluki.irfoni.util.AmbientSound
 import tj.suluki.irfoni.util.BackupManager
+import tj.suluki.irfoni.util.CalmMusic
+import tj.suluki.irfoni.util.MySounds
 import tj.suluki.irfoni.util.QuranAudio
 import tj.suluki.irfoni.util.Speaker
 
@@ -76,7 +78,21 @@ class AppContainer(context: Context) {
     val reader = tj.suluki.irfoni.util.ReadAloud(context.applicationContext)
     val stories = tj.suluki.irfoni.data.stories.StoryRepository(context.applicationContext)
 
+    // calm music, and the sounds that the user has added himself
+    val music = CalmMusic(context.applicationContext, appScope)
+    val mySounds = MySounds(context.applicationContext, appScope) { ticks ->
+        ticks["shab"]?.let { feedback.useRecorded(tj.suluki.irfoni.util.BeadSound.GLOW, it) }
+        ticks["kahrabo"]?.let { feedback.useRecorded(tj.suluki.irfoni.util.BeadSound.AMBER, it) }
+    }
+
     init {
+        // no music under the recitation of the Quran
+        appScope.launch {
+            kotlinx.coroutines.flow.combine(quranAudio.state, speaker.speaking) { q, w -> q.isPlaying || w != null }.collect {
+                music.quiet = it
+                ambient.quiet = it
+            }
+        }
         // the look is set before the first frame; look and bead sound then follow the settings
         tj.suluki.irfoni.presentation.theme.SulukColors.palette = tj.suluki.irfoni.presentation.theme.SulukPalette.from(extra.state.value.palette)
         appScope.launch {

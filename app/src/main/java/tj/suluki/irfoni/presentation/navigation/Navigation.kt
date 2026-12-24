@@ -121,6 +121,11 @@ object Routes {
     fun storyList(col: String) = "story_list/$col"
     fun story(id: String, auto: Boolean = false) = "story/$id?auto=${if (auto) 1 else 0}"
     const val VOCAB_PIECES = "vocab_pieces"
+    const val LIVING = "living"
+    fun living(zikr: String = "") = "living?z=$zikr"
+    const val GUIDES = "guides"
+    fun guide(id: String) = "guide/$id"
+    const val SOUNDS = "sounds"
     fun vocabSession(mode: Int) = "vocab_session/$mode"
     fun vocabList(unit: Int) = "vocab_list/$unit"
     fun vocabWord(id: Int) = "vocab_word/$id"
@@ -157,6 +162,8 @@ fun SulukNavHost() {
     val currentRoute = backStack?.destination?.route ?: Routes.HOME
     val tabRoute = currentRoute.substringBefore("?")
     val showBottom = Tabs.any { it.route == tabRoute }
+    // these pictures fill the whole screen, also behind the navigation bar
+    val wholeScreen = tabRoute == Routes.LIVING || tabRoute.startsWith("guide/")
     val container = LocalAppContainer.current
     // Pronunciation audio belongs to the screen that started it: stop it when the screen changes.
     LaunchedEffect(backStack?.id) {
@@ -183,7 +190,7 @@ fun SulukNavHost() {
                 startDestination = Routes.HOME,
                 modifier = Modifier
                     .padding(padding)
-                    .then(if (showBottom) Modifier else Modifier.navigationBarsPadding()),
+                    .then(if (showBottom || wholeScreen) Modifier else Modifier.navigationBarsPadding()),
                 enterTransition = { fadeIn(tween(260)) + scaleIn(tween(320), initialScale = 0.97f) },
                 exitTransition = { fadeOut(tween(180)) },
                 popEnterTransition = { fadeIn(tween(260)) },
@@ -298,6 +305,12 @@ fun SulukNavHost() {
                 }
                 composable(Routes.ZIKR_FLOWS) { tj.suluki.irfoni.presentation.zikr.ZikrFlowsScreen(nav) }
                 composable("zikr_flow/{id}") { entry -> tj.suluki.irfoni.presentation.zikr.ZikrFlowScreen(nav, entry.arguments?.getString("id") ?: "") }
+                composable("living?z={z}", arguments = listOf(navArgument("z") { type = NavType.StringType; defaultValue = "" })) { e ->
+                    tj.suluki.irfoni.presentation.living.LivingTasbihScreen(nav, e.arguments?.getString("z") ?: "")
+                }
+                composable(Routes.GUIDES) { tj.suluki.irfoni.presentation.living.MuraqabaGuidesScreen(nav) }
+                composable("guide/{id}") { e -> tj.suluki.irfoni.presentation.living.GuidedMuraqabaScreen(nav, e.arguments?.getString("id") ?: "") }
+                composable(Routes.SOUNDS) { tj.suluki.irfoni.presentation.living.SoundsScreen(nav) }
                 composable(Routes.VOCAB_PIECES) { VocabPiecesScreen(nav) }
                 composable("vocab_session/{m}", arguments = listOf(navArgument("m") { type = NavType.IntType })) { entry ->
                     VocabSessionScreen(nav, entry.arguments?.getInt("m") ?: 0)

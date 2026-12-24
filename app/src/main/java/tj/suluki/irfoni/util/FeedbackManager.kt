@@ -12,14 +12,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import tj.suluki.irfoni.domain.model.AppSettings
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 /**
  * Sound of one counted bead. Every sound was made for this app to be soft: it swells for a few
  * milliseconds instead of clicking, stays below about 2.5 kHz and fades in a small quiet room.
+ * The first two are modelled on amber beads: a clear, short touch of bead on bead.
  */
 enum class BeadSound(val title: String, val hint: String, val file: String, val variants: Int) {
+    GLOW("Каҳрабои шаб", "садои тасбеҳи навори шаб", "glow", 6),
+    AMBER("Каҳрабои саҳро", "садои тасбеҳи навори биёбон", "amber", 4),
     SANDAL("Сандал", "паст ва гарм, оромтарин", "sandal", 4),
     WOOD("Чӯби зардолу", "ду донаи чӯбӣ, нарм", "wood", 4),
     STONE("Ақиқ", "санги суфта", "stone", 4),
@@ -32,7 +36,7 @@ enum class BeadSound(val title: String, val hint: String, val file: String, val 
     NONE("Бе садо", "танҳо ларзиш", "", 0);
 
     companion object {
-        fun from(name: String?) = entries.firstOrNull { it.name == name } ?: SANDAL
+        fun from(name: String?) = entries.firstOrNull { it.name == name } ?: GLOW
     }
 }
 
@@ -60,7 +64,7 @@ class FeedbackManager(
     private var lastVariant = 0
 
     /** Chosen bead sound and its loudness (0..1), kept in sync with the settings by the app container. */
-    @Volatile var bead: BeadSound = BeadSound.SANDAL
+    @Volatile var bead: BeadSound = BeadSound.GLOW
     @Volatile var volume: Float = 0.7f
 
     private val vibrator: Vibrator? = try {
@@ -83,11 +87,28 @@ class FeedbackManager(
         }
     }
 
-    private fun load(name: String) {
+    /** Names whose sound came from a recording; the modelled one must not take their place again. */
+    private val recorded = HashSet<String>()
+
+    private fun load(name: String) = synchronized(recorded) {
+        if (name in recorded) return@synchronized
         try {
             context.assets.openFd("sfx/$name.ogg").use { ids[name] = soundPool.load(it, 1) }
         } catch (e: Exception) {
             // Sound is optional; the vibration still works.
+        }
+    }
+
+    /** Recorded bead sounds of the user's own pack take the place of the modelled ones. */
+    fun useRecorded(b: BeadSound, files: List<File>) = synchronized(recorded) {
+        if (files.isEmpty()) return@synchronized
+        for (v in 1..b.variants) {
+            try {
+                ids["${b.file}_$v"] = soundPool.load(files[(v - 1) % files.size].absolutePath, 1)
+                recorded += "${b.file}_$v"
+            } catch (e: Exception) {
+                // the modelled sound stays
+            }
         }
     }
 

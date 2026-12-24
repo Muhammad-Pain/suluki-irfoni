@@ -105,12 +105,13 @@ fun ZikrHubScreen(nav: NavHostController) {
                 Text("Зикри сабақ", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory)
                 Text("Мурид ва зарбаи қалб", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted, maxLines = 1)
             }
-            GoldCard(Modifier.weight(1f), padding = 12.dp, onClick = { nav.navigate(Routes.tasbih(settings.activeTariqa, -1, 2)) }) {
+            GoldCard(Modifier.weight(1f), padding = 12.dp, onClick = { nav.navigate(Routes.GUIDES) }) {
                 Icon(Icons.Filled.Visibility, contentDescription = null, tint = SulukColors.GoldLight)
                 Text("Муроқиба", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory)
-                Text("Нафас, нур, садои най", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted, maxLines = 1)
+                Text("Бо роҳнамо, нур ва най", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted, maxLines = 1)
             }
         }
+        tj.suluki.irfoni.presentation.living.LivingBanner(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp), compact = true) { nav.navigate(Routes.living()) }
         GoldCard(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
             padding = 12.dp,

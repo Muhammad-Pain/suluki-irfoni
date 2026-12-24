@@ -467,6 +467,7 @@ private fun MuraqabaTimer(onEnd: () -> Unit) {
             left = (total - ((android.os.SystemClock.elapsedRealtime() - start) / 1000).toInt()).coerceAtLeast(0)
         }
         c.feedback.complete()
+        c.music.stop(8f)
         c.extra.update { it.copy(muraqabaTotal = it.muraqabaTotal + total / 60) }
         left = -1
         end()

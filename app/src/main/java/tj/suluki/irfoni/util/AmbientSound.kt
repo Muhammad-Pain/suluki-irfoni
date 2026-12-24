@@ -3,19 +3,22 @@ package tj.suluki.irfoni.util
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
 /** Calming sounds for muraqaba, synthesised in real time (no audio files, fully offline). */
-enum class AmbientType(val title: String, val hint: String) {
+enum class AmbientType(val title: String, val hint: String, val tone: Boolean = false) {
     NONE("Хомӯшӣ", "Бе садо"),
-    NEY("Най", "Оҳанги нарми най дар мақоми Ҳиҷоз"),
-    DRONE("Садои давомдор", "Овози паст ва ором, монанди танбӯр"),
+    NEY("Най", "Оҳанги нарми най дар мақоми Ҳиҷоз", true),
+    DRONE("Садои давомдор", "Овози паст ва ором, монанди танбӯр", true),
     RAIN("Борон", "Борони майда"),
     WAVES("Мавҷи баҳр", "Мавҷҳои оҳиста"),
-    BOWL("Косаи мисин", "Садои дарози косаи мисин ҳар чанд сония"),
+    BOWL("Косаи мисин", "Садои дарози косаи мисин ҳар чанд сония", true),
     HEART("Тапиши дил", "Ритми ором — барои ҳамоҳангии зикр бо дил"),
     STREAM("Ҷӯйбор", "Оби равон дар санглох"),
     BREEZE("Насим", "Шамоли сабуки кӯҳсор"),
@@ -30,11 +33,18 @@ class AmbientSound {
     private var thread: Thread? = null
     private var track: AudioTrack? = null
 
-    val isPlaying get() = running
+    private val _playing = MutableStateFlow(AmbientType.NONE)
+    /** What sounds now; NONE when silent. */
+    val playing: StateFlow<AmbientType> = _playing.asStateFlow()
+
+    /** Tones (not rain, sea or wind) are silent while the Quran is recited. */
+    @Volatile var quiet = false
+    private var hush = 1f
 
     fun play(newType: AmbientType) {
         if (newType == AmbientType.NONE) { stop(); return }
         type = newType
+        _playing.value = newType
         if (running) return
         running = true
         thread = Thread({ loop() }, "ambient").apply { isDaemon = true; start() }
@@ -42,6 +52,7 @@ class AmbientSound {
 
     fun stop() {
         running = false
+        _playing.value = AmbientType.NONE
         thread?.join(400)
         thread = null
     }
@@ -57,6 +68,7 @@ class AmbientSound {
                 .build()
         } catch (e: Exception) {
             running = false
+            _playing.value = AmbientType.NONE
             return
         }
         track = t
@@ -68,7 +80,8 @@ class AmbientSound {
             val ty = type
             for (i in chunk.indices) {
                 if (fade < 1f) fade = minOf(1f, fade + 1f / (rate * 2f))
-                val s = gen.next(ty) * volume * fade
+                hush += ((if (quiet && ty.tone) 0f else 1f) - hush) * 0.0002f
+                val s = gen.next(ty) * volume * fade * hush
                 chunk[i] = (s.coerceIn(-1f, 1f) * 32000f).toInt().toShort()
             }
             t.write(chunk, 0, chunk.size)

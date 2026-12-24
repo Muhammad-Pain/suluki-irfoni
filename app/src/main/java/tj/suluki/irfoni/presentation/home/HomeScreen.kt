@@ -34,7 +34,9 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FrontHand
 import androidx.compose.material.icons.filled.Grain
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
@@ -232,6 +234,7 @@ fun HomeScreen(nav: NavHostController) {
             }
         }
 
+        item { tj.suluki.irfoni.presentation.living.LivingBanner(Modifier.padding(horizontal = 16.dp)) { nav.navigate(Routes.living()) } }
         item { VocabQuickCard(nav) }
         item { DailyLightCard(nav) }
         val currentNumber = progress?.current?.lesson?.number ?: 1
@@ -240,15 +243,17 @@ fun HomeScreen(nav: NavHostController) {
                 "Роҳи ирфон", "Сулук, зикр ва суҳбати пирон", SulukColors.Gold,
                 listOf(
                     HomeEntry("Сабақҳои сулук", Icons.Filled.AutoStories) { nav.navigateTab(Routes.LESSONS) },
-                    HomeEntry("Харитаи сулук", Icons.Filled.Route, isNew = true) { nav.navigate(Routes.pathMap(tariqa)) },
-                    HomeEntry("Омӯзиши зикр", Icons.Filled.PlayArrow, isNew = true) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 3)) },
-                    HomeEntry("Муроқиба", Icons.Filled.Visibility) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 2)) },
+                    HomeEntry("Харитаи сулук", Icons.Filled.Route) { nav.navigate(Routes.pathMap(tariqa)) },
+                    HomeEntry("Омӯзиши зикр", Icons.Filled.PlayArrow) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 3)) },
+                    HomeEntry("Тасбеҳи зинда", Icons.Filled.Grain, isNew = true) { nav.navigate(Routes.living()) },
+                    HomeEntry("Муроқибаи роҳнамоӣ", Icons.Filled.NightsStay, isNew = true) { nav.navigate(Routes.GUIDES) },
+                    HomeEntry("Муроқибаи сабақ", Icons.Filled.Visibility) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 2)) },
                     HomeEntry("Силсилаи зикрҳо", Icons.Filled.Autorenew) { nav.navigate(Routes.ZIKR_FLOWS) },
                     HomeEntry("Роҳи наздикӣ", Icons.Filled.Star) { nav.navigate(Routes.article("path_faster")) },
                     HomeEntry("Машоих ва силсила", Icons.Filled.AccountTree) { nav.navigate(Routes.SHEIKHS) },
                     HomeEntry("Китобҳои бузургон", Icons.Filled.LocalLibrary) { nav.navigate(Routes.articles("MASTERS")) },
                     HomeEntry("Вирди ҳаррӯза", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
-                    HomeEntry("Қиссаҳо", Icons.Filled.HistoryEdu, isNew = true) { nav.navigate(Routes.STORIES) },
+                    HomeEntry("Қиссаҳо", Icons.Filled.HistoryEdu) { nav.navigate(Routes.STORIES) },
                     HomeEntry("Дафтари мурид", Icons.Filled.EditNote) { nav.navigate(Routes.JOURNAL) },
                 ),
             ),
@@ -409,6 +414,8 @@ fun MoreScreen(nav: NavHostController) {
             Entry("Китобҳои бузургон", "Нақшбанд, Румӣ, Аттор, Ғаззолӣ, Ҷомӣ…", Icons.Filled.LocalLibrary) { nav.navigate(Routes.articles("MASTERS")) },
         ),
         "Сулук" to listOf(
+            Entry("Тасбеҳи зинда", "Донаҳои каҳрабо, ақиқ, лоҷувард бар манзараи зинда", Icons.Filled.Grain) { nav.navigate(Routes.living()) },
+            Entry("Муроқибаи роҳнамоӣ", "Шаш ҷаласа бо нур, най ва сукут", Icons.Filled.NightsStay) { nav.navigate(Routes.GUIDES) },
             Entry("Харитаи сулук", "Роҳи чароғҳо: ҳар сабақ як чароғ", Icons.Filled.AutoAwesome) { nav.navigate(Routes.pathMap(container.settings.value.activeTariqa)) },
             Entry("Роҳи наздикӣ ва вазифаи ҳаррӯза", "Чӣ гуна зудтар ба Ҳақ расид", Icons.Filled.Route) { nav.navigate(Routes.article("path_faster")) },
             Entry("Ҷадвали вирдҳои рӯзона", "Ҳар рӯз худ ба худ нав мешавад", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
@@ -421,6 +428,7 @@ fun MoreScreen(nav: NavHostController) {
         "Абзорҳо" to listOf(
             Entry("Интихобшудаҳо", "Дуо, сура ва мақолаҳои ★", Icons.Filled.Star) { nav.navigate(Routes.FAVORITES) },
             Entry("Тақвими ҳиҷрӣ", "Рӯзҳои муборак ва рӯзаҳои нафл", Icons.Filled.CalendarMonth) { nav.navigate(Routes.CALENDAR) },
+            Entry("Садоҳо", "Най, баҳр, борон ва садоҳои худатон", Icons.Filled.LibraryMusic) { nav.navigate(Routes.SOUNDS) },
             Entry("Танзимот ва нусхаи эҳтиётӣ", "Садо, ҳарф, нигоҳ доштани пешрафт", Icons.Filled.Settings) { nav.navigate(Routes.SETTINGS) },
             Entry("Дар бораи барнома", "Манбаъҳо ва огоҳии муҳим", Icons.Filled.Info) { nav.navigate(Routes.article("about_app")) },
         ),

@@ -89,6 +89,52 @@ say("size", W, H, adb("install", "-r", "-g", APK).strip())
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 time.sleep(9)
+
+
+def living():
+    shot("30_home")
+    if not tap("Тасбеҳи зинда", 5):
+        swipe(0.8, 0.4)
+        tap("Тасбеҳи зинда", 5)
+    shot("31_living")
+    for _ in range(12):
+        xy(0.5, 0.7, 0.35)
+    shot("32_living_beads")
+    for _ in range(3):  # the other landscapes
+        xy(0.92, 0.078, 4)
+    adb("shell", "input", "swipe", str(int(W * 0.8)), str(int(H * 0.7)), str(int(W * 0.2)), str(int(H * 0.7)), "300")
+    shot("33_living_scene")
+    xy(0.5, 0.17, 3)  # the card opens the settings
+    shot("34_living_sheet")
+    swipe(0.8, 0.2, 2)
+    swipe(0.8, 0.2, 2)
+    shot("35_living_sheet_sound")
+    back(3)
+    xy(0.5, 0.925, 9)  # automatic
+    shot("36_living_auto")
+    xy(0.5, 0.5, 1.5)
+    back(3)
+    tap("Зикр", last=True, wait=3)
+    shot("37_zikr_tab")
+    tap("Бо роҳнамо, нур ва най", 3)
+    shot("38_guides")
+    tap("Ҳузури дил", 9)
+    shot("39_guide")
+    time.sleep(14)
+    shot("40_guide_later")
+    xy(0.5, 0.5, 1.5)
+    back(3)
+    back(3)
+    tap("Дигар", last=True, wait=3)
+    for _ in range(4):
+        swipe(0.8, 0.3, 0.8)
+    tap("Садоҳо", 3)
+    shot("41_sounds")
+    tap("Найи саҳар", 5)
+    shot("42_playing")
+    back(3)
+
+
 def tour():
     shot("01_home")
     swipe(0.8, 0.25)
@@ -148,6 +194,8 @@ def tour():
     back()
 
 
+if WHAT == "living":
+    living()
 if WHAT == "all":
     tour()
 # Lessons of all four tariqas, opened from the map by position (reading the screen is slow while pictures move).

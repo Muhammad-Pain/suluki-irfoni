@@ -41,9 +41,9 @@ data class ExtraSettings(
     /** Quran reader: show the Tajik meaning under every word. */
     val showWbw: Boolean = false,
     /** Tasbih: bead sound (a BeadSound name), its loudness, and the automatic counting interval in ms. */
-    val beadSound: String = "SANDAL",
+    val beadSound: String = "GLOW",
     val beadVolume: Float = 0.7f,
-    val autoMs: Int = 1300,
+    val autoMs: Int = 1000,
     /** Khatm al-Quran plan: days (0 = none), start day (epoch day), finished juz, completed khatms. */
     val khatmPlanDays: Int = 0,
     val khatmPlanStart: Long = 0,
@@ -54,6 +54,20 @@ data class ExtraSettings(
     /** Muraqaba timer: last chosen length in minutes, and all minutes spent in muraqaba. */
     val muraqabaMinutes: Int = 10,
     val muraqabaTotal: Int = 0,
+    /** Calm music under the zikr: last chosen piece and its loudness. */
+    val track: String = "sahar",
+    val trackVolume: Float = 0.55f,
+    /** Living tasbih: zikr, beads in a round, stone, landscape, its music ("auto" = fits the landscape, "" = silent). */
+    val livingZikr: String = "z_istighfar",
+    val livingTarget: Int = 100,
+    val livingStone: String = "KAHRABO",
+    val livingScene: String = "SHAB",
+    val livingMusic: String = "auto",
+    /** Where the living tasbih was left, and the beads of the day (epoch day) and of all time. */
+    val livingCount: Int = 0,
+    val livingDay: Long = 0,
+    val livingToday: Int = 0,
+    val livingTotal: Int = 0,
 )
 
 class ExtraStore(context: Context) {
@@ -85,10 +99,10 @@ class ExtraStore(context: Context) {
         notifyBefore = prefs.getInt("notify_before", 0),
         notifyFriday = prefs.getBoolean("notify_friday", false),
         showWbw = prefs.getBoolean("q_wbw", false),
-        // The old wooden click was sharp; whoever still had it moves to the soft sandalwood once.
-        beadSound = prefs.getString("bead", null).let { if (it == null || (it == "WOOD" && !prefs.contains("bead_vol"))) "SANDAL" else it },
+        // The amber beads became the usual sound; whoever had not chosen another one moves to them once.
+        beadSound = prefs.getString("bead", null).let { if (it == null || (!prefs.contains("track") && (it == "WOOD" || it == "SANDAL"))) "GLOW" else it },
         beadVolume = prefs.getFloat("bead_vol", 0.7f),
-        autoMs = prefs.getInt("auto_ms", 1300),
+        autoMs = prefs.getInt("auto_ms", 1000).let { if (it == 1300 && !prefs.contains("track")) 1000 else it },
         khatmPlanDays = prefs.getInt("khatm_days", 0),
         khatmPlanStart = prefs.getLong("khatm_start", 0),
         khatmJuzDone = prefs.getStringSet("khatm_juz", emptySet())?.toSet() ?: emptySet(),
@@ -96,6 +110,17 @@ class ExtraStore(context: Context) {
         palette = prefs.getString("palette", "ZUMURRAD") ?: "ZUMURRAD",
         muraqabaMinutes = prefs.getInt("mur_min", 10),
         muraqabaTotal = prefs.getInt("mur_total", 0),
+        track = prefs.getString("track", "sahar") ?: "sahar",
+        trackVolume = prefs.getFloat("track_vol", 0.55f),
+        livingZikr = prefs.getString("lv_zikr", "z_istighfar") ?: "z_istighfar",
+        livingTarget = prefs.getInt("lv_target", 100).coerceAtLeast(3),
+        livingStone = prefs.getString("lv_stone", "KAHRABO") ?: "KAHRABO",
+        livingScene = prefs.getString("lv_scene", "SHAB") ?: "SHAB",
+        livingMusic = prefs.getString("lv_music", "auto") ?: "auto",
+        livingCount = prefs.getInt("lv_count", 0),
+        livingDay = prefs.getLong("lv_day", 0),
+        livingToday = prefs.getInt("lv_today", 0),
+        livingTotal = prefs.getInt("lv_total", 0),
     )
 
     fun update(block: (ExtraSettings) -> ExtraSettings) {
@@ -134,6 +159,17 @@ class ExtraStore(context: Context) {
             .putString("palette", n.palette)
             .putInt("mur_min", n.muraqabaMinutes)
             .putInt("mur_total", n.muraqabaTotal)
+            .putString("track", n.track)
+            .putFloat("track_vol", n.trackVolume)
+            .putString("lv_zikr", n.livingZikr)
+            .putInt("lv_target", n.livingTarget)
+            .putString("lv_stone", n.livingStone)
+            .putString("lv_scene", n.livingScene)
+            .putString("lv_music", n.livingMusic)
+            .putInt("lv_count", n.livingCount)
+            .putLong("lv_day", n.livingDay)
+            .putInt("lv_today", n.livingToday)
+            .putInt("lv_total", n.livingTotal)
             .apply()
         _state.value = n
     }

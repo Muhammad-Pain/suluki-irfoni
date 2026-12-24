@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -207,9 +208,9 @@ private fun KhatmCard(k: Khatm, progress: KhatmProgress?, onOpen: () -> Unit) {
 }
 
 /** Maps a prayer to the daily wird it fulfils. */
-private fun wirdFor(p: PrayerItem): String? = when {
-    p.id.startsWith("durood") -> "w_durood"
-    p.id == "dua_tawba" || p.id == "dua_istighfar_qayyum" || p.id == "dua_sayyid_istighfar" -> "w_istighfar"
+internal fun wirdFor(p: PrayerItem): String? = when {
+    p.id.startsWith("durood") || p.id == "z_salawat" -> "w_durood"
+    p.id == "z_istighfar" || p.id == "dua_tawba" || p.id == "dua_istighfar_qayyum" || p.id == "dua_sayyid_istighfar" -> "w_istighfar"
     else -> null
 }
 
@@ -270,8 +271,13 @@ fun PrayerCounterScreen(nav: NavHostController, id: String) {
                 if (w != null) scope.launch { container.wirdRepository.increment(w, 100) }
             }
             Spacer(Modifier.height(8.dp))
-            IconButton(onClick = { count = 0 }) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Аз нав", tint = SulukColors.GoldLight)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { count = 0 }) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Аз нав", tint = SulukColors.GoldLight)
+                }
+                TextButton(onClick = { nav.navigate(Routes.living(p.id)) }) {
+                    Text("Бо тасбеҳи зинда", color = SulukColors.GoldLight)
+                }
             }
         }
     }

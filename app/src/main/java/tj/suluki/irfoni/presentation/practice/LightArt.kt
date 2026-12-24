@@ -65,11 +65,14 @@ internal fun DrawScope.beam(from: Offset, to: Offset, w0: Float, w1: Float, colo
     }
 }
 
+/** A small light with eight equal rays, like the eight-pointed star of the girih. */
 internal fun DrawScope.sparkle(c: Offset, r: Float, color: Color, a: Float) {
     if (a <= 0.02f) return
     val col = color.copy(alpha = a.coerceIn(0f, 1f))
-    drawLine(col, Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = r * 0.22f, cap = StrokeCap.Round)
-    drawLine(col, Offset(c.x, c.y - r), Offset(c.x, c.y + r), strokeWidth = r * 0.22f, cap = StrokeCap.Round)
+    for (i in 0 until 4) {
+        val d = polar(Offset.Zero, r * 0.92f, i * TAU / 8f + TAU / 16f)
+        drawLine(col, c - d, c + d, strokeWidth = r * 0.13f, cap = StrokeCap.Round)
+    }
     drawCircle(col, r * 0.28f, c)
 }
 

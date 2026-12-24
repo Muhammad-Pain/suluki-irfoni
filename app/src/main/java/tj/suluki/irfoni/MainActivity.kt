@@ -26,4 +26,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    // the app has no background service, so the calm music waits while the app is not on the screen
+    override fun onStop() {
+        super.onStop()
+        (application as SulukApp).container.music.pause(true)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as SulukApp).container.music.pause(false)
+    }
 }

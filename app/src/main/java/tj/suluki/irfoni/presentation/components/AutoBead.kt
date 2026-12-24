@@ -47,7 +47,7 @@ import tj.suluki.irfoni.presentation.theme.SulukColors
 import tj.suluki.irfoni.util.BeadSound
 
 /** Interval presets for automatic counting, in ms per bead. */
-val AutoPresets = listOf("Оҳиста" to 2200, "Миёна" to 1300, "Тез" to 750)
+val AutoPresets = listOf("Оҳиста" to 2000, "Миёна" to 1000, "Тез" to 700)
 
 /**
  * Controls for automatic counting: start/stop, tempo (slow, medium, fast or exact), and the bead sound.
@@ -59,7 +59,7 @@ fun AutoBeadBar(running: Boolean, onToggle: () -> Unit, modifier: Modifier = Mod
     val extra by c.extra.state.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
     // the background sound belongs to the zikr that is on screen
-    DisposableEffect(Unit) { onDispose { c.ambient.stop() } }
+    DisposableEffect(Unit) { onDispose { c.ambient.stop(); c.music.stop() } }
     Row(
         modifier
             .fillMaxWidth()
@@ -172,7 +172,7 @@ fun BeadSoundPicker() {
 }
 
 @Composable
-private fun TempoSlider() {
+internal fun TempoSlider() {
     val c = LocalAppContainer.current
     val extra by c.extra.state.collectAsStateWithLifecycle()
     SectionTitle("Суръати худкор")
