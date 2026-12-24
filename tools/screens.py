@@ -1,0 +1,141 @@
+"""Walks through the app on an emulator and takes pictures: python3 tools/screens.py <apk> <out dir>."""
+import os
+import re
+import subprocess
+import sys
+import time
+
+APK, OUT = sys.argv[1], sys.argv[2]
+PKG = "tj.suluki.irfoni"
+os.makedirs(OUT, exist_ok=True)
+log = open(f"{OUT}/log.txt", "w", encoding="utf-8")
+
+
+def adb(*a, binary=False, timeout=90):
+    try:
+        r = subprocess.run(["adb", *a], capture_output=True, timeout=timeout)
+        return r.stdout if binary else r.stdout.decode("utf-8", "replace")
+    except subprocess.TimeoutExpired:
+        return b"" if binary else ""
+
+
+def say(*a):
+    print(*a)
+    print(*a, file=log, flush=True)
+
+
+def shot(name):
+    data = adb("exec-out", "screencap", "-p", binary=True)
+    open(f"{OUT}/{name}.png", "wb").write(data)
+    say("shot", name, len(data))
+
+
+def nodes():
+    for _ in range(3):
+        adb("shell", "uiautomator", "dump", "/sdcard/u.xml")
+        x = adb("shell", "cat", "/sdcard/u.xml")
+        if "<node" in x:
+            out = []
+            for m in re.finditer(r"<node [^>]*>", x):
+                n = m.group(0)
+                t = re.search(r' text="([^"]*)"', n).group(1)
+                d = re.search(r'content-desc="([^"]*)"', n).group(1)
+                b = [int(v) for v in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups()]
+                if t or d:
+                    out.append((t, d, b))
+            return out
+        time.sleep(1)
+    return []
+
+
+def tap(text, wait=2.0, last=False, exact=True):
+    hits = [b for t, d, b in nodes() if (text in (t, d) if exact else (text in t or text in d))]
+    if not hits:
+        say("NOT FOUND", text, [t for t, _, _ in nodes()][:40])
+        return False
+    b = hits[-1 if last else 0]
+    adb("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+    time.sleep(wait)
+    return True
+
+
+def xy(x, y, wait=1.0):
+    adb("shell", "input", "tap", str(int(W * x)), str(int(H * y)))
+    time.sleep(wait)
+
+
+def swipe(a, b, wait=1.2):
+    adb("shell", "input", "swipe", str(W // 2), str(int(H * a)), str(W // 2), str(int(H * b)), "350")
+    time.sleep(wait)
+
+
+def back(wait=1.5):
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(wait)
+
+
+W, H = [int(v) for v in re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups()]
+say("size", W, H, adb("install", "-r", "-g", APK).strip())
+adb("logcat", "-c")
+adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+time.sleep(9)
+shot("01_home")
+swipe(0.8, 0.25)
+shot("02_home_2")
+swipe(0.8, 0.25)
+shot("03_home_3")
+tap("Сабақҳо", last=True)
+shot("04_lessons")
+tap("Харитаи сулук", 3)
+shot("05_map")
+back()
+tap("1. ", exact=False, wait=3)
+swipe(0.75, 0.35)
+time.sleep(3)
+shot("06_lesson")
+time.sleep(5)
+shot("07_lesson_later")
+tap("Ҳамаи қадамҳо", 2)
+swipe(0.8, 0.45)
+shot("08_steps")
+back()
+tap("Зикр", last=True)
+shot("09_zikr_tab")
+tap("Асосӣ", last=True)
+for _ in range(6):
+    swipe(0.3, 0.85, 0.5)
+swipe(0.8, 0.45)
+if not tap("Идомаи зикр", 3):
+    swipe(0.8, 0.5)
+    tap("Идомаи зикр", 3)
+shot("10_tasbih")
+for _ in range(3):
+    xy(0.5, 0.45, 0.35)
+shot("11_tasbih_beads")
+tap("Латоиф")
+shot("12_lataif")
+tap("Муроқиба", 5)
+shot("13_muraqaba")
+tap("Омӯзиш", 5)
+shot("14_learn")
+tap("Садо ва суръат", 2.5)
+shot("15_sound")
+back()
+back()
+tap("Дигар", last=True)
+shot("16_menu")
+tap("Шаби Бухоро", 2)
+shot("17_menu_bukhoro")
+tap("Асосӣ", last=True, wait=3)
+for _ in range(6):
+    swipe(0.3, 0.85, 0.4)
+shot("18_home_bukhoro")
+tap("Қуръон", last=True)
+shot("19_quran")
+xy(0.5, 0.45, 4)
+shot("20_surah")
+back()
+crash = adb("logcat", "-d", "-b", "crash")
+say("CRASH LOG:", crash[-6000:] or "empty")
+frames = adb("shell", "dumpsys", "gfxinfo", PKG)
+say(frames[:1800])
