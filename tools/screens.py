@@ -1,4 +1,4 @@
-"""Walks through the app on an emulator and takes pictures: python3 tools/screens.py <apk> <out dir>."""
+"""Walks through the app on an emulator and takes pictures: python3 tools/screens.py <apk> <out dir> [all|lessons]."""
 import os
 import re
 import subprocess
@@ -6,6 +6,7 @@ import sys
 import time
 
 APK, OUT = sys.argv[1], sys.argv[2]
+WHAT = sys.argv[3] if len(sys.argv) > 3 else "all"
 PKG = "tj.suluki.irfoni"
 os.makedirs(OUT, exist_ok=True)
 log = open(f"{OUT}/log.txt", "w", encoding="utf-8")
@@ -79,62 +80,67 @@ say("size", W, H, adb("install", "-r", "-g", APK).strip())
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 time.sleep(9)
-shot("01_home")
-swipe(0.8, 0.25)
-shot("02_home_2")
-swipe(0.8, 0.25)
-shot("03_home_3")
-tap("Сабақҳо", last=True)
-shot("04_lessons")
-tap("Харитаи сулук", 3)
-shot("05_map")
-back()
-tap("1. ", exact=False, wait=3)
-swipe(0.75, 0.35)
-time.sleep(3)
-shot("06_lesson")
-time.sleep(5)
-shot("07_lesson_later")
-tap("Ҳамаи қадамҳо", 2)
-swipe(0.8, 0.45)
-shot("08_steps")
-back()
-tap("Зикр", last=True)
-shot("09_zikr_tab")
-tap("Асосӣ", last=True)
-for _ in range(6):
-    swipe(0.3, 0.85, 0.5)
-swipe(0.8, 0.45)
-if not tap("Идомаи зикр", 3):
-    swipe(0.8, 0.5)
-    tap("Идомаи зикр", 3)
-shot("10_tasbih")
-for _ in range(3):
-    xy(0.5, 0.45, 0.35)
-shot("11_tasbih_beads")
-tap("Латоиф")
-shot("12_lataif")
-tap("Муроқиба", 5)
-shot("13_muraqaba")
-tap("Омӯзиш", 5)
-shot("14_learn")
-tap("Садо ва суръат", 2.5)
-shot("15_sound")
-back()
-back()
-tap("Дигар", last=True)
-shot("16_menu")
-tap("Шаби Бухоро", 2)
-shot("17_menu_bukhoro")
-tap("Асосӣ", last=True, wait=3)
-for _ in range(6):
-    swipe(0.3, 0.85, 0.4)
-shot("18_home_bukhoro")
-tap("Қуръон", last=True)
-shot("19_quran")
-xy(0.5, 0.45, 4)
-shot("20_surah")
-back()
+def tour():
+    shot("01_home")
+    swipe(0.8, 0.25)
+    shot("02_home_2")
+    swipe(0.8, 0.25)
+    shot("03_home_3")
+    tap("Сабақҳо", last=True)
+    shot("04_lessons")
+    tap("Харитаи сулук", 3)
+    shot("05_map")
+    back()
+    tap("1. ", exact=False, wait=3)
+    swipe(0.75, 0.35)
+    time.sleep(3)
+    shot("06_lesson")
+    time.sleep(5)
+    shot("07_lesson_later")
+    tap("Ҳамаи қадамҳо", 2)
+    swipe(0.8, 0.45)
+    shot("08_steps")
+    back()
+    tap("Зикр", last=True)
+    shot("09_zikr_tab")
+    tap("Асосӣ", last=True)
+    for _ in range(6):
+        swipe(0.3, 0.85, 0.5)
+    swipe(0.8, 0.45)
+    if not tap("Идомаи зикр", 3):
+        swipe(0.8, 0.5)
+        tap("Идомаи зикр", 3)
+    shot("10_tasbih")
+    for _ in range(3):
+        xy(0.5, 0.45, 0.35)
+    shot("11_tasbih_beads")
+    tap("Латоиф")
+    shot("12_lataif")
+    tap("Муроқиба", 5)
+    shot("13_muraqaba")
+    tap("Омӯзиш", 5)
+    shot("14_learn")
+    tap("Садо ва суръат", 2.5)
+    shot("15_sound")
+    back()
+    back()
+    tap("Дигар", last=True)
+    shot("16_menu")
+    tap("Шаби Бухоро", 2)
+    shot("17_menu_bukhoro")
+    tap("Асосӣ", last=True, wait=3)
+    for _ in range(6):
+        swipe(0.3, 0.85, 0.4)
+    shot("18_home_bukhoro")
+    tap("Қуръон", last=True)
+    shot("19_quran")
+    xy(0.5, 0.45, 4)
+    shot("20_surah")
+    back()
+
+
+if WHAT == "all":
+    tour()
 # many lessons of all four tariqas, opened from the map: only to see that nothing breaks
 missed = 0
 tap("Сабақҳо", last=True)
@@ -144,13 +150,17 @@ for name in ("Нақшбандия", "Қодирия", "Чиштия", "Суҳр
         time.sleep(1)
     tap(name)
     tap("Харитаи сулук", 3)
-    for n in ("2", "3", "7", "10", "12", "14", "16", "18"):
-        if tap(n, 3):
-            if n in ("10", "14"):
-                shot(f"30_{name}_{n}")
-            back(1.2)
-        else:
+    for n in ("12", "2", "3", "7", "10", "13", "14", "16", "18"):
+        ok = tap(n, 3)
+        mem = re.search(r"TOTAL PSS:\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG, timeout=30))
+        say(name, n, "opened" if ok else "MISSED", "device:", adb("get-state", timeout=10).strip() or "GONE", "pss:", mem.group(1) if mem else "?")
+        if not ok:
             missed += 1
+            say(adb("logcat", "-d", "-t", "60", "*:E")[-3000:])
+            continue
+        if n in ("12", "14"):
+            shot(f"30_{name}_{n}")
+        back(1.2)
     back()
 tap("Дигар", last=True)
 for title in ("Дуоҳо", "Силсилаи зикрҳо", "Намоз"):

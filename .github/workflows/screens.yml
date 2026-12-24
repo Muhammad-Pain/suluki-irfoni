@@ -2,6 +2,10 @@ name: Screens
 # Opens the latest release on an emulator and takes pictures. Started by hand only.
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: all or lessons
+        default: all
 permissions:
   contents: read
 jobs:
@@ -25,7 +29,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: false
-          script: python3 tools/screens.py app.apk shots
+          ram-size: 4096M
+          script: python3 tools/screens.py app.apk shots ${{ inputs.what }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
