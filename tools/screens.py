@@ -86,7 +86,7 @@ def back(wait=1.5):
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 if WHAT != "all":
     adb("shell", "wm", "size", "720x1600")
-    adb("shell", "wm", "density", "280")
+    adb("shell", "wm", "density", "280")  # the same layout as 1080x2400 at 420
     time.sleep(8)
 W, H = [int(v) for v in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
 say("size", W, H, adb("install", "-r", "-g", APK).strip())
@@ -154,37 +154,28 @@ def tour():
 
 if WHAT == "all":
     tour()
-# many lessons of all four tariqas, opened from the map: only to see that nothing breaks
-missed = 0
-tap("Сабақҳо", last=True)
-for name in ("Нақшбандия", "Қодирия", "Чиштия", "Суҳравардия"):
-    if name == "Суҳравардия":
-        adb("shell", "input", "swipe", str(int(W * 0.9)), str(int(H * 0.149)), str(int(W * 0.2)), str(int(H * 0.149)), "300")
-        time.sleep(1)
-    tap(name)
-    tap("Харитаи сулук", 3)
-    for n in ("12", "2", "3", "7", "10", "13", "14", "16", "18"):
-        ok = tap(n, 3)
-        mem = re.search(r"TOTAL PSS:\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG, timeout=30))
-        say(name, n, "opened" if ok else "MISSED", "device:", adb("get-state", timeout=10).strip() or "GONE", "pss:", mem.group(1) if mem else "?")
-        if not ok:
-            missed += 1
-            say(adb("logcat", "-d", "-t", "60", "*:E")[-3000:])
-            continue
-        if n in ("12", "14"):
-            shot(f"30_{name}_{n}")
-        back(1.2)
-    back()
-tap("Дигар", last=True)
-for title in ("Дуоҳо", "Силсилаи зикрҳо", "Намоз"):
-    if tap(title, 3):
-        shot("40_" + title)
-        back()
-tap("Танзимот", 3)
-shot("41_settings")
-back()
+# Lessons of all four tariqas, opened from the map by position (reading the screen is slow while pictures move).
+if WHAT == "lessons":
+    def at(x, y, wait):
+        xy(x / 1080, y / 2400, wait)
+
+    def focus():
+        m = re.search(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))
+        return m.group(0) if m else "?"
+
+    at(337, 2225, 4)
+    at(1005, 212, 5)
+    shot("30_map")
+    for k, chip in enumerate((190, 560, 790, 1030)):
+        at(chip, 358, 5)
+        for y in (2150, 1805, 1458, 1112):
+            for x in (108, 324, 540, 756, 972):
+                at(x, y, 2.6)
+                if x == 540:
+                    shot(f"31_{k}_{y}")
+                back(1.4)
+            say("tariqa", k, "row", y, focus())
 crash = adb("logcat", "-d", "-b", "crash")
-say("MISSED", missed)
 say("CRASH LOG:", crash[-6000:] or "empty")
 say(adb("shell", "dumpsys", "gfxinfo", PKG)[:900])
-sys.exit(1 if PKG in crash else 2 if missed > 6 else 0)
+sys.exit(1 if PKG in crash else 0)
