@@ -35,11 +35,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,9 +62,14 @@ data class PanelItem(val route: String, val label: String, val icon: ImageVector
 fun BottomPanel(items: List<PanelItem>, current: String, onSelect: (String) -> Unit) {
     val shape = RoundedCornerShape(30.dp)
     val c = SulukColors
+    val page = c.Emerald.copy(alpha = 0.92f).compositeOver(c.EmeraldNight)
     Box(
         Modifier
             .fillMaxWidth()
+            .drawBehind {
+                val fade = 26.dp.toPx()
+                drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = -fade, endY = 0f), Offset(0f, -fade), Size(size.width, fade))
+            }
             .navigationBarsPadding()
             .padding(horizontal = 12.dp)
             .padding(top = 2.dp, bottom = 8.dp)

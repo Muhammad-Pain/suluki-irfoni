@@ -15,6 +15,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Moments of the day in minutes from midnight, taken from the prayer times of the chosen city. */
 class DayLight(val now: Float, val fajr: Float, val sunrise: Float, val asr: Float, val maghrib: Float, val isha: Float)
@@ -119,7 +120,7 @@ private fun DrawScope.oldTown(w: Float, base: Float, s: Float, wall: Color, dome
     drawArc(Gold, 30f, 300f, false, Offset(rx - 3.4f * s, base - 119f * s), Size(6.8f * s, 6.8f * s), style = Stroke(1.5f))
     // minaret between them: a tapering tower with bands of brick and a lantern
     val mx = w * 0.635f
-    val mh = 128f * s
+    val mh = 92f * s
     val tower = Path().apply { moveTo(mx - 11f * s, base + 2f); lineTo(mx - 7f * s, base - mh); lineTo(mx + 7f * s, base - mh); lineTo(mx + 11f * s, base + 2f); close() }
     drawPath(tower, Brush.linearGradient(listOf(lerpC(wall, White, 0.18f), wall, shade), Offset(mx - 11f * s, base), Offset(mx + 11f * s, base)))
     for (i in 0..8) { val y = base - mh * (0.08f + i * 0.10f); val hw = 10.6f - 3.6f * (0.08f + i * 0.10f); drawLine((if (i % 3 == 1) dome else shade).copy(alpha = 0.75f), Offset(mx - hw * s, y), Offset(mx + hw * s, y), strokeWidth = if (i % 3 == 1) 2.6f * s else 1.2f * s) }
@@ -159,11 +160,13 @@ fun DrawScope.drawSkyHeader(d: DayLight, lunarDay: Int, clock: Float, ground: Co
     }
     val dayPart = (d.now - d.sunrise) / (d.maghrib - d.sunrise)
     if (dayPart in -0.06f..1.06f) {
-        val x = w * (0.10f + 0.80f * dayPart)
-        val y = base - (h * 0.66f) * sin((dayPart.coerceIn(0f, 1f)) * PI.toFloat()) - 6f * u
+        // the day's arc is high and wide: it rises and sets at the edges and passes above the words in the middle
+        val x = w * (0.05f + 0.90f * dayPart)
+        val up = sqrt(sin(dayPart.coerceIn(0f, 1f) * PI.toFloat()).coerceAtLeast(0f))
+        val y = lerpF(base - 6f * u, h * 0.10f, up)
         val low = 1f - sin(dayPart.coerceIn(0f, 1f) * PI.toFloat())
         glow(Offset(x, y), 120f * u, lerpC(Color(0xFFFFE9B0), Color(0xFFFF9A55), low), 0.75f)
-        sun(Offset(x, y), 13f * u + 6f * u * low, 0.95f, clock)
+        sun(Offset(x, y), 11f * u + 7f * u * low, 0.95f, clock)
     }
     // clouds of light, slow
     for (i in 0..3) {
@@ -174,7 +177,7 @@ fun DrawScope.drawSkyHeader(d: DayLight, lunarDay: Int, clock: Float, ground: Co
     }
     val nightLen = 1440f - d.isha + d.fajr
     val np = (if (d.now >= d.isha) d.now - d.isha else if (d.now <= d.fajr) d.now + 1440f - d.isha else if (d.now > d.maghrib) 0f else nightLen) / nightLen
-    if (dark > 0.25f) moonOfDay(Offset(w * (0.80f - 0.60f * np), h * (0.30f - 0.13f * sin(np * PI.toFloat()))), 15f * u, lunarDay, ((dark - 0.25f) / 0.5f).coerceIn(0f, 1f))
+    if (dark > 0.25f) moonOfDay(Offset(w * (0.90f - 0.80f * np), h * (0.27f - 0.14f * sin(np * PI.toFloat()))), 14f * u, lunarDay, ((dark - 0.25f) / 0.5f).coerceIn(0f, 1f))
     // storks by day
     if (dark < 0.4f) for (i in 0..2) {
         val x = w * (1.15f - 1.3f * frac(0.3f * i + clock * 0.011f))

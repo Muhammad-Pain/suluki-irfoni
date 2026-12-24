@@ -594,7 +594,7 @@ internal fun DrawScope.sceneFront(m: Moment) {
     val h = m.hue
     val t = m.clock
     when (m.p.scene) {
-        Scene.CLEANSING -> {
+        Scene.CLEANSING -> if (m.act != Act.DUA) {
             // rust leaves the heart with every istighfar
             val c = m.pos(Spot.QALB)
             val done = m.bead ?: (((m.step - 1) + (if (m.act == Act.PULSE) m.f else 0f)).coerceIn(0f, 4f) / 4f)

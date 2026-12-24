@@ -113,14 +113,14 @@ private fun schemeOf(p: SulukPalette) = darkColorScheme(
     error = SulukColors.Ruby,
 )
 
-/** Alegreya (OFL): a calligraphic serif with all Tajik letters, for titles. */
+/** Alegreya (OFL): a calligraphic serif with all Tajik letters, for titles; the figures are the lining ones. */
 val HeadingFont = FontFamily(Font(R.font.alegreya_semibold, FontWeight.SemiBold))
 
 /** Scheherazade New (OFL): a clear naskh with well separated vowel marks, for the Quran, zikr and lessons. */
 val ArabicFont = FontFamily(Font(R.font.scheherazade_new, FontWeight.Normal))
 
 private fun heading(size: Int, line: Int) = TextStyle(
-    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = line.sp, fontFeatureSettings = "lnum",
+    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = line.sp,
 )
 
 private val SulukTypography = Typography(

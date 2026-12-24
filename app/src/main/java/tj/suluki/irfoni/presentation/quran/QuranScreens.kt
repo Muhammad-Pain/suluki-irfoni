@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -129,7 +130,7 @@ fun QuranIndexScreen(nav: NavHostController) {
                         }
                         GoldCard(Modifier.weight(1f), onClick = { nav.navigate(Routes.TAJWID) }) {
                             Text("Омӯзиш", style = MaterialTheme.typography.labelMedium, color = SulukColors.Gold)
-                            Text("Ҳарф, махраҷ, таҷвид", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory, maxLines = 1)
+                            Text("Ҳарфу таҷвид", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory, maxLines = 1)
                         }
                     }
                 }
@@ -148,7 +149,7 @@ fun QuranIndexScreen(nav: NavHostController) {
                             Text("${s.name} — ${s.meaning}", style = MaterialTheme.typography.titleMedium, color = SulukColors.Ivory, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("${s.place} · ${s.ayahCount} оят", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
                         }
-                        Text(s.arabicName, style = arabicStyle(1f, 20f).copy(textAlign = TextAlign.End), modifier = Modifier.width(110.dp))
+                        Text(s.arabicName, style = arabicStyle(1f, 17f).copy(textAlign = TextAlign.End), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(max = 132.dp))
                     }
                 }
             }

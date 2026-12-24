@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -119,7 +121,10 @@ fun rememberGlyph(): Glyph {
     }
 }
 
-/** Seconds that run while the picture is on screen, about 30 times a second to spare the battery. */
+/**
+ * Seconds that run while the picture is on screen, about 30 times a second to spare the battery.
+ * If the phone cannot keep up, the picture moves in larger steps so that scrolling and touches stay quick.
+ */
 @Composable
 fun rememberClock(running: Boolean = true, onTick: (Float) -> Unit = {}): () -> Float {
     val clock = remember { mutableFloatStateOf(0f) }
@@ -127,12 +132,19 @@ fun rememberClock(running: Boolean = true, onTick: (Float) -> Unit = {}): () -> 
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
         var last = withFrameMillis { it }
+        var previous = last
+        var usual = 16f
+        var pause = 30L
+        var frames = 0
         while (true) {
             withFrameMillis { now ->
+                usual = usual * 0.92f + (now - previous).coerceAtMost(200L) * 0.08f
+                previous = now
+                if (++frames % 45 == 0 && usual > 32f && pause < 120L) pause += 30L
                 val dt = now - last
-                if (dt >= 30L) {
+                if (dt >= pause) {
                     last = now
-                    val step = dt.coerceAtMost(100L) / 1000f
+                    val step = dt.coerceAtMost(250L) / 1000f
                     clock.floatValue += step
                     tick(step)
                 }
@@ -172,7 +184,8 @@ fun PracticeStage(state: PracticeState, tariqa: Tariqa, modifier: Modifier = Mod
     val glyph = rememberGlyph()
     val style = remember(tariqa) { salikStyle(tariqa) }
     val c = LocalAppContainer.current
-    val clock = rememberClock { state.advance(it) }
+    var visible by remember { mutableStateOf(true) }
+    val clock = rememberClock(visible) { state.advance(it) }
     val s = state.practice.steps[state.step]
     if (sound) {
         // the bead is heard at the moment when the light reaches its place
@@ -185,7 +198,7 @@ fun PracticeStage(state: PracticeState, tariqa: Tariqa, modifier: Modifier = Mod
         }
         LaunchedEffect(struck) { if (struck >= 0) c.feedback.playBead(c.feedback.bead, 0.9f) }
     }
-    Box(modifier.clipToBounds()) {
+    Box(modifier.onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }.clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) { drawPractice(state.practice, style, state.ms, clock(), glyph) }
         AnimatedContent(
             targetState = s.say,

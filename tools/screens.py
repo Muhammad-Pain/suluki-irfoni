@@ -135,7 +135,33 @@ shot("19_quran")
 xy(0.5, 0.45, 4)
 shot("20_surah")
 back()
+# many lessons of all four tariqas, opened from the map: only to see that nothing breaks
+missed = 0
+tap("Сабақҳо", last=True)
+for name in ("Нақшбандия", "Қодирия", "Чиштия", "Суҳравардия"):
+    if name == "Суҳравардия":
+        adb("shell", "input", "swipe", str(int(W * 0.9)), "340", str(int(W * 0.2)), "340", "300")
+        time.sleep(1)
+    tap(name)
+    tap("Харитаи сулук", 3)
+    for n in ("2", "3", "7", "10", "12", "14", "16", "18"):
+        if tap(n, 3):
+            if n in ("10", "14"):
+                shot(f"30_{name}_{n}")
+            back(1.2)
+        else:
+            missed += 1
+    back()
+tap("Дигар", last=True)
+for title in ("Дуоҳо", "Силсилаи зикрҳо", "Намоз"):
+    if tap(title, 3):
+        shot("40_" + title)
+        back()
+tap("Танзимот", 3)
+shot("41_settings")
+back()
 crash = adb("logcat", "-d", "-b", "crash")
+say("MISSED", missed)
 say("CRASH LOG:", crash[-6000:] or "empty")
-frames = adb("shell", "dumpsys", "gfxinfo", PKG)
-say(frames[:1800])
+say(adb("shell", "dumpsys", "gfxinfo", PKG)[:900])
+sys.exit(1 if PKG in crash else 2 if missed > 6 else 0)

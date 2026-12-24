@@ -3,7 +3,7 @@ name: Screens
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -26,10 +26,9 @@ jobs:
           profile: pixel_6
           disable-animations: false
           script: python3 tools/screens.py app.apk shots
-      - name: Keep the pictures in a draft release (not public)
+      - uses: actions/upload-artifact@v4
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          zip -qr shots.zip shots
-          gh release create "screens-${{ github.run_number }}" shots.zip --draft --title "Screens (test, draft)" --notes "Pictures from the emulator; safe to delete."
+        with:
+          name: shots
+          path: shots
+          retention-days: 3

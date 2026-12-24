@@ -64,6 +64,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -172,7 +174,11 @@ fun HomeScreen(nav: NavHostController) {
     val tariqa = state.settings.activeTariqa
     val progress = state.progress
 
+    val list = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    Box {
     LazyColumn(
+        state = list,
         contentPadding = PaddingValues(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -310,6 +316,14 @@ fun HomeScreen(nav: NavHostController) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
             )
         }
+    }
+    if (scrolled) Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(SulukColors.EmeraldNight, SulukColors.EmeraldNight.copy(alpha = 0.92f), Color.Transparent)))
+            .statusBarsPadding()
+            .height(14.dp),
+    )
     }
 }
 
