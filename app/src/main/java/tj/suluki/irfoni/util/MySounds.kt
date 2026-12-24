@@ -20,6 +20,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.zip.ZipInputStream
 
 /** A calm piece for zikr and muraqaba: one of the app's own (assets/music) or a sound of the user (files/my_sounds). */
 data class Track(val id: String, val title: String, val hint: String, val asset: String? = null, val path: String? = null) {
@@ -36,8 +37,8 @@ val OwnTracks = listOf(
 )
 
 /**
- * «Садоҳои ман»: sounds that belong to the user and stay on the phone. They can be added from any audio or video file.
- * A build made for the user himself may carry a pack in assets/my_sounds; it is copied here once and then survives updates.
+ * «Садоҳои ман»: sounds that belong to the user and stay on the phone. They can be added from any audio or video file,
+ * or as a pack: a zip with list.json (file, title, hint), the pieces, and recorded bead sounds tick_<name>_<n>.ogg.
  */
 class MySounds(private val context: Context, scope: CoroutineScope, private val onTicks: (Map<String, List<File>>) -> Unit) {
     private val dir = File(context.filesDir, "my_sounds").apply { mkdirs() }
@@ -48,15 +49,16 @@ class MySounds(private val context: Context, scope: CoroutineScope, private val 
 
     init {
         scope.launch(Dispatchers.IO) {
-            lock.withLock {
-                runCatching { installPack() }
-                publish(read())
-            }
-            // the recorded bead sounds of the pack, if there are any
-            val ticks = (dir.listFiles().orEmpty()).filter { it.name.startsWith("tick_") && it.length() > 0 }.sortedBy { it.name }
-                .groupBy { it.name.removePrefix("tick_").substringBeforeLast('_') }
-            if (ticks.isNotEmpty()) onTicks(ticks)
+            lock.withLock { publish(read()) }
+            useTicks()
         }
+    }
+
+    /** The recorded bead sounds of a pack, if one has been added. */
+    private fun useTicks() {
+        val ticks = dir.listFiles().orEmpty().filter { it.name.startsWith("tick_") && it.length() > 0 }.sortedBy { it.name }
+            .groupBy { it.name.removePrefix("tick_").substringBeforeLast('_') }
+        if (ticks.isNotEmpty()) onTicks(ticks)
     }
 
     fun find(id: String): Track? = OwnTracks.firstOrNull { it.id == id } ?: _tracks.value.firstOrNull { it.id == id }
@@ -77,30 +79,65 @@ class MySounds(private val context: Context, scope: CoroutineScope, private val 
         publish(a)
     }
 
-    private fun installPack() {
-        val done = File(dir, ".pack1")
-        if (done.exists()) return
-        val names = context.assets.list("my_sounds").orEmpty()
-        if ("list.json" !in names) return
-        names.filter { it.endsWith(".ogg") }.forEach { n ->
-            context.assets.open("my_sounds/$n").use { i -> File(dir, n).outputStream().use { i.copyTo(it) } }
+    /** Reads a pack. Only plain file names and sensible sizes are taken. Returns the names of the new pieces. */
+    private fun addPack(uri: Uri): List<String> {
+        val good = Regex("[A-Za-z0-9_-]{1,40}\\.(ogg|m4a|mp3)")
+        val got = mutableListOf<String>()
+        var list: JSONArray? = null
+        context.contentResolver.openInputStream(uri)!!.use { raw ->
+            ZipInputStream(raw.buffered()).use { zip ->
+                var e = zip.nextEntry
+                var count = 0
+                while (e != null && count++ < 60) {
+                    val name = e.name
+                    if (name == "list.json") {
+                        list = JSONArray(String(zip.readUpTo(64 * 1024), Charsets.UTF_8))
+                    } else if (good.matches(name)) {
+                        val part = File(dir, "$name.part")
+                        val size = part.outputStream().use { zip.copyUpTo(it, 60L * 1024 * 1024) }
+                        if (size > 0 && hasSound(part) && part.renameTo(File(dir, name))) got += name else part.delete()
+                    }
+                    e = zip.nextEntry
+                }
+            }
         }
-        val pack = JSONArray(context.assets.open("my_sounds/list.json").bufferedReader().use { it.readText() })
+        val pack = list ?: JSONArray()
+        val named = (0 until pack.length()).map { pack.getJSONObject(it) }.filter { it.optString("file") in got }
+        val names = named.map { it.getString("file") }
         val old = read()
         val all = JSONArray()
-        for (i in 0 until pack.length()) all.put(pack.getJSONObject(i))
-        for (i in 0 until old.length()) all.put(old.getJSONObject(i))
+        named.forEach { all.put(it) }
+        for (i in 0 until old.length()) if (old.getJSONObject(i).getString("file") !in names) all.put(old.getJSONObject(i))
         write(all)
-        done.writeText("1")
+        return names
     }
 
-    /** Adds the sound of an audio or video file. Returns the new track, or null when the file has no usable sound. */
+    private fun java.io.InputStream.readUpTo(max: Int): ByteArray = java.io.ByteArrayOutputStream().also { copyUpTo(it, max.toLong()) }.toByteArray()
+
+    private fun java.io.InputStream.copyUpTo(out: java.io.OutputStream, max: Long): Long {
+        val buf = ByteArray(16 * 1024)
+        var n = 0L
+        while (true) {
+            val k = read(buf)
+            if (k < 0) return n
+            n += k
+            if (n > max) return -1
+            out.write(buf, 0, k)
+        }
+    }
+
+    /** Adds the sound of an audio or video file, or a whole pack. Returns the new track (the first of a pack), or null when the file has no usable sound. */
     suspend fun add(uri: Uri): Track? = withContext(Dispatchers.IO) {
         val cr = context.contentResolver
         val shown = runCatching {
             cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         }.getOrNull().orEmpty()
         val type = cr.getType(uri).orEmpty()
+        if (type.contains("zip") || shown.endsWith(".zip", ignoreCase = true)) {
+            val names = lock.withLock { runCatching { addPack(uri) }.getOrDefault(emptyList()) }
+            useTicks()
+            return@withContext names.firstOrNull()?.let { n -> _tracks.value.firstOrNull { it.id == "my:$n" } }
+        }
         val id = System.currentTimeMillis()
         val video = type.startsWith("video/")
         var file = File(dir, "u_$id.m4a")

@@ -92,47 +92,70 @@ time.sleep(9)
 
 
 def living():
-    shot("30_home")
-    if not tap("Тасбеҳи зинда", 5):
-        swipe(0.8, 0.4)
-        tap("Тасбеҳи зинда", 5)
+    """The living tasbih, guided muraqaba and sounds, by position: pictures move all the time and a software GPU is slow."""
+    def at(x, y, wait):
+        xy(x / 1080, y / 2400, wait)
+
+    def cost(name):
+        g = adb("shell", "dumpsys", "gfxinfo", PKG)
+        p = [v.group(0) for v in (re.search(q, g) for q in (r"Total frames rendered: \d+", r"50th percentile: \d+ms", r"90th percentile: \d+ms")) if v]
+        m = re.search(r"TOTAL PSS:\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG, timeout=40))
+        f = re.search(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))
+        say(name, p, "pss", m.group(1) if m else "?", f.group(0)[-60:] if f else "?")
+        adb("shell", "dumpsys", "gfxinfo", PKG, "reset")
+
+    time.sleep(20)
+    cost("home")
+    at(540, 2225, 6)
+    shot("30_zikr_tab")
+    cost("zikr tab")
+    at(540, 723, 9)
     shot("31_living")
-    for _ in range(12):
-        xy(0.5, 0.7, 0.35)
+    cost("living")
+    for _ in range(10):
+        at(540, 1700, 0.8)
+    time.sleep(3)
     shot("32_living_beads")
-    for _ in range(3):  # the other landscapes
-        xy(0.92, 0.078, 4)
-    adb("shell", "input", "swipe", str(int(W * 0.8)), str(int(H * 0.7)), str(int(W * 0.2)), str(int(H * 0.7)), "300")
-    shot("33_living_scene")
-    xy(0.5, 0.17, 3)  # the card opens the settings
+    cost("living beads")
+    for k in range(3):
+        at(990, 190, 7)
+        shot(f"33_living_scene_{k}")
+    cost("scenes")
+    adb("shell", "input", "swipe", "850", "1700", "250", "1700", "400")
+    time.sleep(3)
+    at(540, 400, 6)
+    say("sheet", [t for t, _, _ in nodes()][:30])
     shot("34_living_sheet")
-    swipe(0.8, 0.2, 2)
-    swipe(0.8, 0.2, 2)
-    shot("35_living_sheet_sound")
-    back(3)
-    xy(0.5, 0.925, 9)  # automatic
+    swipe(0.8, 0.2, 4)
+    swipe(0.8, 0.2, 4)
+    shot("35_living_sheet_2")
+    say("sheet 2", [t for t, _, _ in nodes()][:60])
+    back(5)
+    at(540, 2230, 14)
     shot("36_living_auto")
-    xy(0.5, 0.5, 1.5)
-    back(3)
-    tap("Зикр", last=True, wait=3)
-    shot("37_zikr_tab")
-    tap("Бо роҳнамо, нур ва най", 3)
-    shot("38_guides")
-    tap("Ҳузури дил", 9)
-    shot("39_guide")
-    time.sleep(14)
-    shot("40_guide_later")
-    xy(0.5, 0.5, 1.5)
-    back(3)
-    back(3)
-    tap("Дигар", last=True, wait=3)
-    for _ in range(4):
-        swipe(0.8, 0.3, 0.8)
-    tap("Садоҳо", 3)
-    shot("41_sounds")
-    tap("Найи саҳар", 5)
-    shot("42_playing")
-    back(3)
+    cost("auto")
+    at(540, 1300, 3)
+    at(75, 190, 6)
+    cost("back")
+    at(810, 420, 6)
+    shot("37_guides")
+    say("guides", [t for t, _, _ in nodes()][:30])
+    tap("Ҳузури дил", 12)
+    shot("38_guide")
+    cost("guide")
+    time.sleep(16)
+    shot("39_guide_later")
+    at(540, 1400, 3)
+    at(75, 190, 6)
+    back(5)
+    at(972, 2225, 6)
+    for _ in range(5):
+        swipe(0.8, 0.25, 1.5)
+    tap("Садоҳо", 6)
+    shot("40_sounds")
+    tap("Найи саҳар", 8)
+    shot("41_playing")
+    say("sounds", [t for t, _, _ in nodes()][:30], re.findall(r"USAGE_MEDIA.*state:started", adb("shell", "dumpsys", "audio"))[:3])
 
 
 def tour():

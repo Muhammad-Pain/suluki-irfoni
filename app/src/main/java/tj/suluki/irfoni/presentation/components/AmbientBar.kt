@@ -159,7 +159,7 @@ fun AddSoundChip(onAdded: (Track) -> Unit) {
         }
     }
     AssistChip(
-        onClick = { if (!busy) runCatching { open.launch(arrayOf("audio/*", "video/*")) }.onFailure { failed = true } },
+        onClick = { if (!busy) runCatching { open.launch(arrayOf("audio/*", "video/*", "application/zip", "application/x-zip-compressed", "application/octet-stream")) }.onFailure { failed = true } },
         label = { Text(if (failed) "Садо ёфт нашуд — дигар файл" else "Садои худам", maxLines = 1) },
         leadingIcon = {
             if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = SulukColors.Gold, strokeWidth = 2.dp)
