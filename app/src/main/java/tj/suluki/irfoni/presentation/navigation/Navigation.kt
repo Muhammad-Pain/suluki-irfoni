@@ -123,6 +123,9 @@ object Routes {
     fun articles(cat: String) = "articles/$cat"
     const val KHATM_QURAN = "khatm_quran"
     fun zikrFlow(id: String) = "zikr_flow/$id"
+    const val STORIES = "stories"
+    fun storyList(col: String) = "story_list/$col"
+    fun story(id: String, auto: Boolean = false) = "story/$id?auto=${if (auto) 1 else 0}"
     const val VOCAB_PIECES = "vocab_pieces"
     fun vocabSession(mode: Int) = "vocab_session/$mode"
     fun vocabList(unit: Int) = "vocab_list/$unit"
@@ -300,6 +303,17 @@ fun SulukNavHost() {
                 }
                 composable("articles/{cat}") { e -> tj.suluki.irfoni.presentation.encyclopedia.ArticleListScreen(nav, e.arguments?.getString("cat") ?: "FIQH") }
                 composable(Routes.KHATM_QURAN) { tj.suluki.irfoni.presentation.quran.KhatmQuranScreen(nav) }
+                composable(Routes.STORIES) { tj.suluki.irfoni.presentation.stories.StoriesHomeScreen(nav) }
+                composable("story_list/{c}") { e -> tj.suluki.irfoni.presentation.stories.StoryListScreen(nav, e.arguments?.getString("c") ?: "sira") }
+                composable(
+                    "story/{id}?auto={auto}",
+                    arguments = listOf(
+                        navArgument("id") { type = NavType.StringType },
+                        navArgument("auto") { type = NavType.IntType; defaultValue = 0 },
+                    ),
+                ) { e ->
+                    tj.suluki.irfoni.presentation.stories.StoryScreen(nav, e.arguments?.getString("id") ?: "", (e.arguments?.getInt("auto") ?: 0) == 1)
+                }
                 composable(Routes.ZIKR_FLOWS) { tj.suluki.irfoni.presentation.zikr.ZikrFlowsScreen(nav) }
                 composable("zikr_flow/{id}") { entry -> tj.suluki.irfoni.presentation.zikr.ZikrFlowScreen(nav, entry.arguments?.getString("id") ?: "") }
                 composable(Routes.VOCAB_PIECES) { VocabPiecesScreen(nav) }

@@ -5,7 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
@@ -25,6 +27,10 @@ class ReadAloud(context: Context) {
 
     private val _speaking = MutableStateFlow<String?>(null)
     val speaking: StateFlow<String?> = _speaking.asStateFlow()
+
+    private val _finished = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** The id of a text that was read aloud to its end (not stopped). */
+    val finished: SharedFlow<String> = _finished
 
     private val _voice = MutableStateFlow("")
     /** Which voice reads: "tg", "ru", or "" when none is available. */
@@ -58,7 +64,15 @@ class ReadAloud(context: Context) {
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) {
-                if (utteranceId?.endsWith("#end") == true) main.post { _speaking.value = null }
+                if (utteranceId?.endsWith("#end") == true) {
+                    val id = utteranceId.removeSuffix("#end").substringBeforeLast('#')
+                    main.post {
+                        if (_speaking.value == id) {
+                            _speaking.value = null
+                            _finished.tryEmit(id)
+                        }
+                    }
+                }
             }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {

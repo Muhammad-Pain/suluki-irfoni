@@ -74,6 +74,7 @@ class AppContainer(context: Context) {
     val vocab = tj.suluki.irfoni.data.vocab.VocabStore(context.applicationContext)
     val hadith = tj.suluki.irfoni.data.hadith.HadithRepository(context.applicationContext)
     val reader = tj.suluki.irfoni.util.ReadAloud(context.applicationContext)
+    val stories = tj.suluki.irfoni.data.stories.StoryRepository(context.applicationContext)
 
     init {
         // the tasbih bead sound follows the settings

@@ -1,5 +1,7 @@
 package tj.suluki.irfoni.presentation.home
 
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.WbTwilight
@@ -239,7 +241,7 @@ fun HomeScreen(nav: NavHostController) {
                     HomeEntry("Машоих ва силсила", Icons.Filled.AccountTree) { nav.navigate(Routes.SHEIKHS) },
                     HomeEntry("Китобҳои бузургон", Icons.Filled.LocalLibrary, isNew = true) { nav.navigate(Routes.articles("MASTERS")) },
                     HomeEntry("Вирди ҳаррӯза", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
-                    HomeEntry("Ҳикояҳои ирфонӣ", Icons.Filled.Spa) { nav.navigate(Routes.IRFANI_LIBRARY) },
+                    HomeEntry("Қиссаҳо", Icons.Filled.HistoryEdu, isNew = true) { nav.navigate(Routes.STORIES) },
                     HomeEntry("Дафтари мурид", Icons.Filled.EditNote) { nav.navigate(Routes.JOURNAL) },
                 ),
             ),
@@ -268,12 +270,12 @@ fun HomeScreen(nav: NavHostController) {
             HomeSectionData(
                 "Илм", "Ҳадис, фиқҳ ва маросим", Color(0xFFFFB86B),
                 listOf(
+                    HomeEntry("Ҳаёти Расулуллоҳ (с)", Icons.Filled.LightMode, isNew = true) { nav.navigate(Routes.storyList("sira")) },
                     HomeEntry("Ҳадисҳо", Icons.Filled.FormatQuote, isNew = true) { nav.navigate(Routes.HADITH) },
                     HomeEntry("Фиқҳи ҳанафӣ", Icons.Filled.Gavel, isNew = true) { nav.navigate(Routes.articles("FIQH")) },
                     HomeEntry("Хутба, никоҳ, маросим", Icons.Filled.Celebration) { nav.navigate(Routes.RITES) },
                     HomeEntry("Донишнома", Icons.Filled.Info) { nav.navigate(Routes.ENCYCLOPEDIA) },
                     HomeEntry("Тақвим", Icons.Filled.CalendarMonth) { nav.navigate(Routes.CALENDAR) },
-                    HomeEntry("Закот", Icons.Filled.Calculate) { nav.navigate(Routes.ZAKAT) },
                 ),
             ),
         )
@@ -384,6 +386,7 @@ fun MoreScreen(nav: NavHostController) {
             Entry("Хатми Қуръон", "30 пора, нақша ва дуои хатм", Icons.Filled.TaskAlt) { nav.navigate(Routes.KHATM_QURAN) },
         ),
         "Илм" to listOf(
+            Entry("Қиссаҳо", "Ҳаёти Расулуллоҳ (с), саҳобагон ва бузургони тариқат — 106 қисса", Icons.Filled.HistoryEdu) { nav.navigate(Routes.STORIES) },
             Entry("Ҳадисҳо", "Арбаъини Нававӣ, Қудсӣ, Бухорӣ ва Муслим", Icons.Filled.FormatQuote) { nav.navigate(Routes.HADITH) },
             Entry("Фиқҳи ҳанафӣ", "Таҳорат, намоз, рӯза, ҳаҷ ва дигар", Icons.Filled.Gavel) { nav.navigate(Routes.articles("FIQH")) },
             Entry("Китобҳои бузургон", "Нақшбанд, Румӣ, Аттор, Ғаззолӣ, Ҷомӣ…", Icons.Filled.LocalLibrary) { nav.navigate(Routes.articles("MASTERS")) },

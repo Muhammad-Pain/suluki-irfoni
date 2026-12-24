@@ -49,6 +49,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
             root.put("tables", tablesJson)
             root.put("prefs", prefsToJson("suluk_extra"))
             root.put("vocab", prefsToJson("suluk_vocab"))
+            root.put("stories", prefsToJson("suluk_stories"))
             context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(root.toString().toByteArray(Charsets.UTF_8)) }
                 ?: error("Файл кушода нашуд")
             rows
@@ -90,6 +91,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
             })
             root.optJSONObject("prefs")?.let { jsonToPrefs("suluk_extra", it) }
             root.optJSONObject("vocab")?.let { jsonToPrefs("suluk_vocab", it) }
+            root.optJSONObject("stories")?.let { jsonToPrefs("suluk_stories", it) }
             rows
         }
     }

@@ -1,5 +1,6 @@
 package tj.suluki.irfoni.presentation.extra
 
+import androidx.compose.runtime.produceState
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -254,6 +255,7 @@ fun FavoritesScreen(nav: NavHostController) {
                         "prayer" -> nav.navigate(Routes.prayer(f.id))
                         "surah" -> nav.navigate(Routes.surah(f.id.removePrefix("surah_").toIntOrNull() ?: 1, 1))
                         "article" -> nav.navigate(Routes.article(f.id))
+                        "story" -> nav.navigate(Routes.story(f.id.removePrefix("story_")))
                         "hadith" -> {
                             // ids: hadith_<collection>_<number>
                             val parts = f.id.removePrefix("hadith_").split('_')
@@ -273,6 +275,7 @@ private fun kindLabel(kind: String) = when (kind) {
     "surah" -> "Сура"
     "article" -> "Мақола"
     "hadith" -> "Ҳадис"
+    "story" -> "Қисса"
     else -> ""
 }
 
@@ -287,7 +290,8 @@ fun GlobalSearchScreen(nav: NavHostController) {
         delay(350)
         ayahHits = if (query.trim().length >= 3) c.quran.search(query, 30) else emptyList()
     }
-    val hits = remember(query) {
+    val storyBook by produceState<tj.suluki.irfoni.data.stories.StoryBook?>(null) { value = c.stories.book() }
+    val hits = remember(query, storyBook) {
         val q = query.trim().foldTj()
         if (q.length < 2) emptyList() else buildList {
             ContentRegistry.allPrayers.filter { it.title.foldTj().contains(q) || it.reading.foldTj().contains(q) || it.meaning.foldTj().contains(q) || it.group.foldTj().contains(q) }
@@ -302,6 +306,8 @@ fun GlobalSearchScreen(nav: NavHostController) {
                 .forEach { n -> add(Hit(n.title, n.rakats, "Намоз") { nav.navigate(Routes.namaz(n.id)) }) }
             c.quran.index.filter { it.name.foldTj().contains(q) || it.meaning.foldTj().contains(q) }
                 .forEach { s -> add(Hit("Сураи ${s.name}", "${s.meaning} · ${s.ayahCount} оят", "Қуръон") { nav.navigate(Routes.surah(s.number, 1)) }) }
+            storyBook?.stories?.filter { it.title.foldTj().contains(q) || it.body.foldTj().contains(q) }
+                ?.take(20)?.forEach { st -> add(Hit(st.title, st.group, "Қисса") { nav.navigate(Routes.story(st.id)) }) }
             Sheikhs.filter { it.name.foldTj().contains(q) || it.bio.foldTj().contains(q) }
                 .forEach { s -> add(Hit(s.name, s.years, "Машоих") { nav.navigate(Routes.SHEIKHS) }) }
         }
