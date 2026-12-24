@@ -163,18 +163,22 @@ if WHAT == "lessons":
         m = re.search(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))
         return m.group(0) if m else "?"
 
-    at(337, 2225, 4)
-    at(1005, 212, 5)
-    shot("30_map")
+    time.sleep(25)
+    spots = {12: (324, 1458), 14: (756, 1458), 16: (972, 1112), 3: (540, 2150), 7: (756, 1805), 18: (540, 1112)}
     for k, chip in enumerate((190, 560, 790, 1030)):
-        at(chip, 358, 5)
-        for y in (2150, 1805, 1458, 1112):
-            for x in (108, 324, 540, 756, 972):
-                at(x, y, 2.6)
-                if x == 540:
-                    shot(f"31_{k}_{y}")
-                back(1.4)
-            say("tariqa", k, "row", y, focus())
+        for n, (x, y) in spots.items():
+            if PKG not in focus():
+                adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+                time.sleep(10)
+            at(75, 212, 2.5)  # the arrow inside the app, never the system key
+            at(75, 212, 2.5)
+            at(337, 2225, 3)
+            at(1005, 212, 4)
+            at(chip, 358, 3)
+            at(x, y, 7)
+            title = [t for t, _, _ in nodes() if "Сабақи" in t][:1]
+            mem = re.search(r"TOTAL PSS:\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG, timeout=40))
+            say("lesson", k, n, title, "pss", mem.group(1) if mem else "?", "device", adb("get-state", timeout=10).strip() or "GONE")
 crash = adb("logcat", "-d", "-b", "crash")
 say("CRASH LOG:", crash[-6000:] or "empty")
 say(adb("shell", "dumpsys", "gfxinfo", PKG)[:900])
