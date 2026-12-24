@@ -6,6 +6,9 @@ on:
       what:
         description: all or lessons
         default: all
+      gpu:
+        description: how the emulator draws
+        default: swangle_indirect
 permissions:
   contents: read
 jobs:
@@ -30,6 +33,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           ram-size: 4096M
+          emulator-options: -no-window -gpu ${{ inputs.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: python3 -u tools/screens.py app.apk shots ${{ inputs.what }}
       - uses: actions/upload-artifact@v4
         if: always()

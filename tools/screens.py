@@ -160,7 +160,7 @@ if WHAT == "lessons":
         return m.group(0) if m else "?"
 
     time.sleep(25)
-    spots = {12: (324, 1458), 14: (756, 1458), 16: (972, 1112), 7: (756, 1805)}
+    spots = {3: (540, 2150), 12: (324, 1458), 14: (756, 1458), 16: (972, 1112), 7: (756, 1805)}
     for k, chip in enumerate((190, 560, 790, 1030)):
         for n, (x, y) in spots.items():
             if PKG not in focus():
@@ -173,6 +173,9 @@ if WHAT == "lessons":
             at(chip, 358, 3)
             at(x, y, 6)
             shot(f"32_{k}_{n}")
+            if adb("get-state", timeout=10).strip() != "device":
+                say("DEVICE GONE at", k, n)
+                sys.exit(3)
             title = [t for t, _, _ in nodes() if "Сабақи" in t][:1]
             info = adb("shell", "dumpsys", "meminfo", PKG, timeout=40)
             mem = re.search(r"TOTAL PSS:\s+(\d+)", info)
