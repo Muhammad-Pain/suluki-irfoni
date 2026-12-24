@@ -50,7 +50,14 @@ def nodes():
 
 
 def tap(text, wait=2.0, last=False, exact=True):
-    hits = [b for t, d, b in nodes() if (text in (t, d) if exact else (text in t or text in d))]
+    seen = nodes()
+    for t, _, b in seen:
+        if t == "Close app":
+            adb("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+            time.sleep(2)
+            seen = nodes()
+            break
+    hits = [b for t, d, b in seen if (text in (t, d) if exact else (text in t or text in d))]
     if not hits:
         say("NOT FOUND", text, [t for t, _, _ in nodes()][:40])
         return False
@@ -75,7 +82,13 @@ def back(wait=1.5):
     time.sleep(wait)
 
 
-W, H = [int(v) for v in re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups()]
+# the emulator draws without a graphics card: hide the "launcher is slow" windows; the long round uses a smaller screen
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+if WHAT != "all":
+    adb("shell", "wm", "size", "720x1600")
+    adb("shell", "wm", "density", "280")
+    time.sleep(8)
+W, H = [int(v) for v in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
 say("size", W, H, adb("install", "-r", "-g", APK).strip())
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
@@ -146,7 +159,7 @@ missed = 0
 tap("Сабақҳо", last=True)
 for name in ("Нақшбандия", "Қодирия", "Чиштия", "Суҳравардия"):
     if name == "Суҳравардия":
-        adb("shell", "input", "swipe", str(int(W * 0.9)), "340", str(int(W * 0.2)), "340", "300")
+        adb("shell", "input", "swipe", str(int(W * 0.9)), str(int(H * 0.149)), str(int(W * 0.2)), str(int(H * 0.149)), "300")
         time.sleep(1)
     tap(name)
     tap("Харитаи сулук", 3)
