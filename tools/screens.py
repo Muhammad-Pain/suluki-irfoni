@@ -82,12 +82,8 @@ def back(wait=1.5):
     time.sleep(wait)
 
 
-# the emulator draws without a graphics card: hide the "launcher is slow" windows; the long round uses a smaller screen
+# the emulator draws without a graphics card: hide the "launcher is slow" windows
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
-if WHAT != "all":
-    adb("shell", "wm", "size", "720x1600")
-    adb("shell", "wm", "density", "280")  # the same layout as 1080x2400 at 420
-    time.sleep(8)
 W, H = [int(v) for v in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
 say("size", W, H, adb("install", "-r", "-g", APK).strip())
 adb("logcat", "-c")
@@ -164,21 +160,26 @@ if WHAT == "lessons":
         return m.group(0) if m else "?"
 
     time.sleep(25)
-    spots = {12: (324, 1458), 14: (756, 1458), 16: (972, 1112), 3: (540, 2150), 7: (756, 1805), 18: (540, 1112)}
+    spots = {12: (324, 1458), 14: (756, 1458), 16: (972, 1112), 7: (756, 1805)}
     for k, chip in enumerate((190, 560, 790, 1030)):
         for n, (x, y) in spots.items():
             if PKG not in focus():
                 adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
-                time.sleep(10)
-            at(75, 212, 2.5)  # the arrow inside the app, never the system key
-            at(75, 212, 2.5)
-            at(337, 2225, 3)
-            at(1005, 212, 4)
+                time.sleep(8)
+            at(75, 212, 2.2)  # the arrow inside the app, never the system key
+            at(75, 212, 2.2)
+            at(337, 2225, 2.5)
+            at(1005, 212, 3.5)
             at(chip, 358, 3)
-            at(x, y, 7)
+            at(x, y, 6)
+            shot(f"32_{k}_{n}")
             title = [t for t, _, _ in nodes() if "Сабақи" in t][:1]
-            mem = re.search(r"TOTAL PSS:\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG, timeout=40))
-            say("lesson", k, n, title, "pss", mem.group(1) if mem else "?", "device", adb("get-state", timeout=10).strip() or "GONE")
+            info = adb("shell", "dumpsys", "meminfo", PKG, timeout=40)
+            mem = re.search(r"TOTAL PSS:\s+(\d+)", info)
+            gfx = re.search(r"Graphics:\s+(\d+)", info)
+            host = subprocess.run("ps -eo rss,comm | grep -i qemu | sort -n | tail -1; free -m | sed -n 2p", shell=True, capture_output=True, text=True).stdout.split()
+            say("lesson", k, n, title, "pss", mem.group(1) if mem else "?", "graphics", gfx.group(1) if gfx else "?",
+                "emulator MB", int(host[0]) // 1024 if host and host[0].isdigit() else "?", "free MB", host[-1] if host else "?", adb("get-state", timeout=10).strip() or "GONE")
 crash = adb("logcat", "-d", "-b", "crash")
 say("CRASH LOG:", crash[-6000:] or "empty")
 say(adb("shell", "dumpsys", "gfxinfo", PKG)[:900])
