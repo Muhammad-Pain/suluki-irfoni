@@ -29,6 +29,9 @@ import tj.suluki.irfoni.presentation.zikr.ZikrTableScreen
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -37,20 +40,12 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -76,7 +71,6 @@ import tj.suluki.irfoni.presentation.prayers.PrayerCounterScreen
 import tj.suluki.irfoni.presentation.prayers.PrayersScreen
 import tj.suluki.irfoni.presentation.settings.SettingsScreen
 import tj.suluki.irfoni.presentation.tasbih.TasbihScreen
-import tj.suluki.irfoni.presentation.theme.SulukColors
 import tj.suluki.irfoni.presentation.wird.WirdScreen
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer not provided") }
@@ -132,6 +126,7 @@ object Routes {
     fun vocabWord(id: Int) = "vocab_word/$id"
 
     fun lesson(t: Tariqa, n: Int) = "lesson/${t.name}/$n"
+    fun pathMap(t: Tariqa) = "path_map/${t.name}"
     fun tasbih(t: Tariqa, n: Int, mode: Int = 0) = "tasbih?t=${t.name}&n=$n&m=$mode"
     fun article(id: String) = "article/$id"
     fun prayer(id: String) = "prayer/$id"
@@ -139,14 +134,12 @@ object Routes {
     fun journalEdit(id: Long) = "journal_edit/$id"
 }
 
-private data class TabItem(val route: String, val label: String, val icon: ImageVector)
-
 private val Tabs = listOf(
-    TabItem(Routes.HOME, "Асосӣ", Icons.Filled.Home),
-    TabItem(Routes.LESSONS, "Сабақҳо", Icons.Filled.AutoStories),
-    TabItem(Routes.ZIKR, "Зикр", Icons.Filled.SelfImprovement),
-    TabItem(Routes.QURAN, "Қуръон", Icons.AutoMirrored.Filled.MenuBook),
-    TabItem(Routes.MORE, "Дигар", Icons.Filled.Menu),
+    PanelItem(Routes.HOME, "Асосӣ", Icons.Filled.Home),
+    PanelItem(Routes.LESSONS, "Сабақҳо", Icons.Filled.AutoStories),
+    PanelItem(Routes.ZIKR, "Зикр", Icons.Filled.SelfImprovement),
+    PanelItem(Routes.QURAN, "Қуръон", Icons.AutoMirrored.Filled.MenuBook),
+    PanelItem(Routes.MORE, "Дигар", Icons.Filled.Menu),
 )
 
 fun NavHostController.navigateTab(route: String) {
@@ -181,23 +174,7 @@ fun SulukNavHost() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (showBottom) {
-                    NavigationBar(containerColor = SulukColors.EmeraldNight.copy(alpha = 0.96f)) {
-                        Tabs.forEach { tab ->
-                            NavigationBarItem(
-                                selected = tabRoute == tab.route,
-                                onClick = { nav.navigateTab(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = SulukColors.EmeraldNight,
-                                    selectedTextColor = SulukColors.GoldLight,
-                                    indicatorColor = SulukColors.Gold,
-                                    unselectedIconColor = SulukColors.Muted,
-                                    unselectedTextColor = SulukColors.Muted,
-                                ),
-                            )
-                        }
-                    }
+                    BottomPanel(Tabs, tabRoute) { nav.navigateTab(it) }
                 }
             },
         ) { padding ->
@@ -207,8 +184,10 @@ fun SulukNavHost() {
                 modifier = Modifier
                     .padding(padding)
                     .then(if (showBottom) Modifier else Modifier.navigationBarsPadding()),
-                enterTransition = { fadeIn() },
-                exitTransition = { fadeOut() },
+                enterTransition = { fadeIn(tween(260)) + scaleIn(tween(320), initialScale = 0.97f) },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(260)) },
+                popExitTransition = { fadeOut(tween(180)) + scaleOut(tween(240), targetScale = 0.97f) },
             ) {
                 composable(Routes.HOME) { HomeScreen(nav) }
                 composable(Routes.LESSONS) { LessonsScreen(nav) }
@@ -235,6 +214,9 @@ fun SulukNavHost() {
                     val n = entry.arguments?.getInt("n") ?: -1
                     val m = entry.arguments?.getInt("m") ?: 0
                     TasbihScreen(nav, tName?.let { Tariqa.fromName(it) }, n, m)
+                }
+                composable("path_map/{t}") { e ->
+                    tj.suluki.irfoni.presentation.lessons.PathMapScreen(nav, Tariqa.fromName(e.arguments?.getString("t")))
                 }
                 composable(Routes.ENCYCLOPEDIA) { EncyclopediaScreen(nav) }
                 composable(Routes.IRFANI_LIBRARY) { IrfaniLibraryScreen(nav) }

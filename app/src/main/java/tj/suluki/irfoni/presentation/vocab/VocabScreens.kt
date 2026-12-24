@@ -291,7 +291,7 @@ private fun UnitRow(u: Int, list: List<VocabWord>, known: Int, open: Boolean, on
                     when {
                         done -> Brush.radialGradient(listOf(SulukColors.GoldLight, SulukColors.Gold))
                         open -> Brush.radialGradient(listOf(SulukColors.EmeraldLight, SulukColors.Emerald))
-                        else -> Brush.radialGradient(listOf(Color(0xFF123A2E), Color(0xFF0A2A20)))
+                        else -> Brush.radialGradient(listOf(SulukColors.EmeraldMid, SulukColors.EmeraldDeep))
                     }
                 )
                 .border(2.dp, if (open) SulukColors.Gold else SulukColors.GoldDim, CircleShape)

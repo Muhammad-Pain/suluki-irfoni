@@ -77,7 +77,14 @@ class AppContainer(context: Context) {
     val stories = tj.suluki.irfoni.data.stories.StoryRepository(context.applicationContext)
 
     init {
-        // the tasbih bead sound follows the settings
-        appScope.launch { extra.state.collect { feedback.bead = tj.suluki.irfoni.util.BeadSound.from(it.beadSound) } }
+        // the look is set before the first frame; look and bead sound then follow the settings
+        tj.suluki.irfoni.presentation.theme.SulukColors.palette = tj.suluki.irfoni.presentation.theme.SulukPalette.from(extra.state.value.palette)
+        appScope.launch {
+            extra.state.collect {
+                feedback.bead = tj.suluki.irfoni.util.BeadSound.from(it.beadSound)
+                feedback.volume = it.beadVolume
+                tj.suluki.irfoni.presentation.theme.SulukColors.palette = tj.suluki.irfoni.presentation.theme.SulukPalette.from(it.palette)
+            }
+        }
     }
 }

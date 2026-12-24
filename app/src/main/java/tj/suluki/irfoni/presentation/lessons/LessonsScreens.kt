@@ -29,6 +29,9 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.material3.IconButton
+import tj.suluki.irfoni.presentation.practice.PracticeCard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,7 +104,11 @@ fun LessonsScreen(nav: NavHostController) {
     var expanded by remember { mutableStateOf(setOf<String>()) }
 
     Column(Modifier.fillMaxSize()) {
-        SulukTopBar("Сабақҳо")
+        SulukTopBar("Сабақҳо", actions = {
+            IconButton(onClick = { nav.navigate(Routes.pathMap(settings.activeTariqa)) }) {
+                Icon(Icons.Filled.Route, contentDescription = "Харитаи сулук", tint = SulukColors.Gold)
+            }
+        })
         TariqaSwitcher(settings.activeTariqa, vm::select)
         val p = progress
         if (p == null || p.tariqa != settings.activeTariqa) return@Column
@@ -302,6 +309,7 @@ fun LessonDetailScreen(nav: NavHostController, tariqa: Tariqa, number: Int) {
                 Spacer(Modifier.height(8.dp))
                 ListenBar(lesson.arabic, "lesson_${lesson.tariqa.name}_${lesson.number}")
             }
+            PracticeCard(lesson)
             GoldCard {
                 Text("Нияти муроқиба", style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
                 Spacer(Modifier.height(6.dp))

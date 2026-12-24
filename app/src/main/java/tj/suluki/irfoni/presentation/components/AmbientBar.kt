@@ -1,4 +1,4 @@
-package tj.suluki.irfoni.presentation.tasbih
+package tj.suluki.irfoni.presentation.components
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,12 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import tj.suluki.irfoni.presentation.components.sulukChipColors
 import tj.suluki.irfoni.presentation.navigation.LocalAppContainer
 import tj.suluki.irfoni.presentation.theme.SulukColors
 import tj.suluki.irfoni.util.AmbientType
 
-/** Calming sound chooser for muraqaba: ney, drone, rain, waves, bowl, heartbeat. */
+/** Calming background for zikr and muraqaba: ney, drone, rain, sea, stream, wind, night, heartbeat. */
 @Composable
 fun AmbientBar() {
     val c = LocalAppContainer.current
@@ -42,7 +41,7 @@ fun AmbientBar() {
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -85,7 +84,7 @@ fun AmbientBar() {
                     c.extra.update { it.copy(ambientVolume = v) }
                 },
                 colors = SliderDefaults.colors(thumbColor = SulukColors.Gold, activeTrackColor = SulukColors.Gold),
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

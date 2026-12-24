@@ -40,14 +40,20 @@ data class ExtraSettings(
     val notifyFriday: Boolean = false,
     /** Quran reader: show the Tajik meaning under every word. */
     val showWbw: Boolean = false,
-    /** Tasbih: bead sound (WOOD, RAIN, WATER, GLASS, NONE) and the automatic counting interval in ms. */
-    val beadSound: String = "WOOD",
+    /** Tasbih: bead sound (a BeadSound name), its loudness, and the automatic counting interval in ms. */
+    val beadSound: String = "SANDAL",
+    val beadVolume: Float = 0.7f,
     val autoMs: Int = 1300,
     /** Khatm al-Quran plan: days (0 = none), start day (epoch day), finished juz, completed khatms. */
     val khatmPlanDays: Int = 0,
     val khatmPlanStart: Long = 0,
     val khatmJuzDone: Set<String> = emptySet(),
     val khatmCount: Int = 0,
+    /** Look of the app: name of a SulukPalette. */
+    val palette: String = "ZUMURRAD",
+    /** Muraqaba timer: last chosen length in minutes, and all minutes spent in muraqaba. */
+    val muraqabaMinutes: Int = 10,
+    val muraqabaTotal: Int = 0,
 )
 
 class ExtraStore(context: Context) {
@@ -79,12 +85,17 @@ class ExtraStore(context: Context) {
         notifyBefore = prefs.getInt("notify_before", 0),
         notifyFriday = prefs.getBoolean("notify_friday", false),
         showWbw = prefs.getBoolean("q_wbw", false),
-        beadSound = prefs.getString("bead", "WOOD") ?: "WOOD",
+        // The old wooden click was sharp; whoever still had it moves to the soft sandalwood once.
+        beadSound = prefs.getString("bead", null).let { if (it == null || (it == "WOOD" && !prefs.contains("bead_vol"))) "SANDAL" else it },
+        beadVolume = prefs.getFloat("bead_vol", 0.7f),
         autoMs = prefs.getInt("auto_ms", 1300),
         khatmPlanDays = prefs.getInt("khatm_days", 0),
         khatmPlanStart = prefs.getLong("khatm_start", 0),
         khatmJuzDone = prefs.getStringSet("khatm_juz", emptySet())?.toSet() ?: emptySet(),
         khatmCount = prefs.getInt("khatm_count", 0),
+        palette = prefs.getString("palette", "ZUMURRAD") ?: "ZUMURRAD",
+        muraqabaMinutes = prefs.getInt("mur_min", 10),
+        muraqabaTotal = prefs.getInt("mur_total", 0),
     )
 
     fun update(block: (ExtraSettings) -> ExtraSettings) {
@@ -114,11 +125,15 @@ class ExtraStore(context: Context) {
             .putBoolean("notify_friday", n.notifyFriday)
             .putBoolean("q_wbw", n.showWbw)
             .putString("bead", n.beadSound)
+            .putFloat("bead_vol", n.beadVolume)
             .putInt("auto_ms", n.autoMs)
             .putInt("khatm_days", n.khatmPlanDays)
             .putLong("khatm_start", n.khatmPlanStart)
             .putStringSet("khatm_juz", HashSet(n.khatmJuzDone))
             .putInt("khatm_count", n.khatmCount)
+            .putString("palette", n.palette)
+            .putInt("mur_min", n.muraqabaMinutes)
+            .putInt("mur_total", n.muraqabaTotal)
             .apply()
         _state.value = n
     }

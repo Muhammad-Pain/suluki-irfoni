@@ -47,7 +47,10 @@ import tj.suluki.irfoni.di.AppContainer
 import tj.suluki.irfoni.domain.model.AutoSpeed
 import tj.suluki.irfoni.domain.model.Tariqa
 import tj.suluki.irfoni.presentation.components.ArabicText
+import tj.suluki.irfoni.presentation.components.BeadSoundPicker
 import tj.suluki.irfoni.presentation.components.GoldCard
+import tj.suluki.irfoni.presentation.components.PalettePicker
+import tj.suluki.irfoni.presentation.theme.SulukPalette
 import tj.suluki.irfoni.presentation.components.SectionTitle
 import tj.suluki.irfoni.presentation.components.SulukTopBar
 import tj.suluki.irfoni.presentation.theme.SulukColors
@@ -83,12 +86,16 @@ fun SettingsScreen(nav: NavHostController) {
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val extra by container.extra.state.collectAsStateWithLifecycle()
+            PalettePicker(SulukPalette.from(extra.palette)) { p -> container.extra.update { it.copy(palette = p.name) } }
+
             SectionTitle("Садо ва ларзиш")
             GoldCard {
-                ToggleRow("Садои тасбеҳ ва зангӯла", "Садои нарми донаи тасбеҳ ва зангӯлаи анҷом (офлайн)", s.soundEnabled, { vm.sound(it) })
+                ToggleRow("Садои тасбеҳ", "Садои нарми дона ва оҳанги ороми анҷоми зикр (офлайн)", s.soundEnabled, { vm.sound(it) })
                 ToggleRow("Ларзиш (вибратсия)", "Ҳангоми ҳар зикр ва анҷоми ҳадаф", s.vibrationEnabled, { vm.vibration(it) })
                 ToggleRow("Экранро равшан нигоҳ доштан", "Дар вақти зикр ва муроқиба", s.keepScreenOn, { vm.keepOn(it) })
-                TextButton(onClick = { vm.testSound() }) { Text("Санҷиши садо", color = SulukColors.Gold) }
+                TextButton(onClick = { vm.testSound() }) { Text("Шунидани оҳанги анҷом", color = SulukColors.Gold) }
+                BeadSoundPicker()
             }
 
             SectionTitle("Зикри худкор (муроқиба)")

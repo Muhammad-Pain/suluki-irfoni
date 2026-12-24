@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,35 +53,37 @@ import tj.suluki.irfoni.domain.model.Tariqa
 import tj.suluki.irfoni.presentation.theme.SulukColors
 import tj.suluki.irfoni.presentation.theme.arabicStyle
 
-/** Deep emerald gradient with a faint gold eight-pointed-star lattice. */
+/** The page behind everything: a deep gradient, a breath of gold at the top and a faint star-and-cross lattice. */
 @Composable
 fun SulukBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val palette = SulukColors.palette
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(SulukColors.EmeraldNight, SulukColors.EmeraldDeep, Color(0xFF06301F))
-                )
-            )
+            .background(Brush.verticalGradient(listOf(palette.night, palette.deep, palette.base.copy(alpha = 0.92f).compositeOver(palette.night))))
             .drawWithCache {
-                val step = 70.dp.toPx()
-                val r = step * 0.30f
-                val path = Path()
+                // Stars whose points touch leave crosses between them: the old "khatam" pattern of Samarkand tiles.
+                val r = 46.dp.toPx()
+                val stars = Path()
+                val inner = Path()
                 var y = 0f
-                var row = 0
-                while (y < size.height + step) {
-                    var x = if (row % 2 == 0) 0f else step / 2f
-                    while (x < size.width + step) {
-                        addStar(path, x, y, r)
-                        x += step
+                while (y < size.height + r) {
+                    var x = size.width / 2f - (size.width / (4f * r)).toInt() * 2f * r - 2f * r
+                    while (x < size.width + r) {
+                        addStar(stars, x, y, r)
+                        addStar(inner, x, y, r * 0.46f)
+                        x += 2f * r
                     }
-                    y += step * 0.87f
-                    row++
+                    y += 2f * r
                 }
-                val stroke = Stroke(width = 1.dp.toPx())
-                val color = SulukColors.Gold.copy(alpha = 0.055f)
-                onDrawBehind { drawPath(path, color, style = stroke) }
+                val line = Brush.verticalGradient(listOf(palette.gold.copy(alpha = 0.075f), palette.gold.copy(alpha = 0.03f), palette.gold.copy(alpha = 0.06f)))
+                val top = Offset(size.width / 2f, 0f)
+                val dawn = Brush.radialGradient(listOf(palette.gold.copy(alpha = 0.10f), Color.Transparent), center = top, radius = size.width.coerceAtLeast(1f))
+                onDrawBehind {
+                    drawRect(dawn)
+                    drawPath(stars, line, style = Stroke(width = 1.dp.toPx()))
+                    drawPath(inner, line, style = Stroke(width = 0.8.dp.toPx()))
+                }
             },
         content = content,
     )
@@ -109,20 +112,21 @@ fun GoldCard(
     padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(22.dp)
+    val c = SulukColors
     val borderBrush = Brush.linearGradient(
-        if (highlight) listOf(SulukColors.GoldLight, SulukColors.Gold.copy(alpha = 0.3f), SulukColors.GoldLight)
-        else listOf(SulukColors.Gold.copy(alpha = 0.55f), SulukColors.Gold.copy(alpha = 0.10f), SulukColors.Gold.copy(alpha = 0.40f))
+        if (highlight) listOf(c.GoldLight, c.Gold.copy(alpha = 0.25f), c.GoldLight.copy(alpha = 0.85f))
+        else listOf(c.Gold.copy(alpha = 0.50f), c.Gold.copy(alpha = 0.08f), c.Gold.copy(alpha = 0.32f))
     )
     var m = modifier
         .clip(shape)
         .background(
             Brush.linearGradient(
-                if (highlight) listOf(Color(0xFF145A45), Color(0xFF0A3327))
-                else listOf(Color(0xFF0E4334), Color(0xFF082A20))
+                if (highlight) listOf(c.EmeraldLight, c.EmeraldMid, c.Emerald)
+                else listOf(c.EmeraldMid.copy(alpha = 0.94f), c.Emerald.copy(alpha = 0.94f), c.EmeraldDeep.copy(alpha = 0.94f))
             )
         )
-        .border(if (highlight) 1.5.dp else 1.dp, borderBrush, shape)
+        .border(if (highlight) 1.4.dp else 1.dp, borderBrush, shape)
     if (onClick != null) m = m.clickable(onClick = onClick)
     Column(m.padding(padding), content = content)
 }
@@ -167,11 +171,11 @@ fun ArabicText(text: String, modifier: Modifier = Modifier, scale: Float = 1f, s
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .background(SulukColors.Gold, RoundedCornerShape(2.dp))
-        )
+        Canvas(Modifier.size(14.dp)) {
+            val star = Path()
+            addStar(star, size.width / 2f, size.height / 2f, size.minDimension / 2f)
+            drawPath(star, SulukColors.Gold)
+        }
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(10.dp))

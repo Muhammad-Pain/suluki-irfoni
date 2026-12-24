@@ -33,12 +33,8 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -47,14 +43,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import tj.suluki.irfoni.presentation.practice.rememberPracticeState
+import tj.suluki.irfoni.presentation.practice.StepBars
+import tj.suluki.irfoni.presentation.components.sulukChipColors
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +74,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import kotlinx.coroutines.launch
 import tj.suluki.irfoni.presentation.components.AutoBeadBar
 import tj.suluki.irfoni.domain.model.Latifa
 import tj.suluki.irfoni.domain.model.Tariqa
@@ -89,8 +91,9 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
         TasbihViewModel(container, tariqa, lesson, mode)
     }
     val state by vm.state.collectAsStateWithLifecycle()
-    val strikes = remember { mutableStateListOf<Strike>() }
-    val scope = rememberCoroutineScope()
+    var beadId by remember { mutableLongStateOf(0L) }
+    val extra by container.extra.state.collectAsStateWithLifecycle()
+    var timerEnd by remember { mutableStateOf(false) }
     var completed by remember { mutableStateOf<TasbihEvent.Completed?>(null) }
     var selectedLatifa by remember { mutableStateOf<Latifa?>(Latifa.QALB) }
     var showPicker by remember { mutableStateOf(false) }
@@ -98,22 +101,11 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
     LaunchedEffect(vm) {
         vm.events.collect { e ->
             when (e) {
-                is TasbihEvent.StrikeEvent -> {
-                    if (strikes.size >= 10) strikes.removeAt(0)
-                    val s = Strike(e.id, e.toLatifa)
-                    strikes.add(s)
-                    scope.launch {
-                        s.progress.animateTo(1f, tween(durationMillis = 1500, easing = LinearEasing))
-                        strikes.remove(s)
-                    }
-                }
+                is TasbihEvent.StrikeEvent -> beadId = e.id
                 is TasbihEvent.Completed -> completed = e
             }
         }
     }
-
-    LaunchedEffect(state.mode) { if (state.mode != TasbihMode.MURAQABA) container.ambient.stop() }
-    DisposableEffect(Unit) { onDispose { container.ambient.stop() } }
 
     val view = LocalView.current
     DisposableEffect(state.settings.keepScreenOn) {
@@ -132,14 +124,16 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
         derivedStateOf {
             val ms = breath.value
             when {
-                ms < BREATH_IN_MS -> "Нафас гиред · Аллоҳ" to (BREATH_IN_MS - ms).toInt() / 1000 + 1
-                ms < BREATH_IN_MS + BREATH_HOLD_MS -> "Нафасро нигоҳ доред · зери ноф" to (BREATH_IN_MS + BREATH_HOLD_MS - ms).toInt() / 1000 + 1
-                else -> "Нафас бароред · Ҳу" to (BREATH_TOTAL_MS - ms).toInt() / 1000 + 1
+                ms < BREATH_IN_MS -> "Нафас гиред" to (BREATH_IN_MS - ms).toInt() / 1000 + 1
+                ms < BREATH_IN_MS + BREATH_HOLD_MS -> "Нафасро дар дил нигоҳ доред" to (BREATH_IN_MS + BREATH_HOLD_MS - ms).toInt() / 1000 + 1
+                else -> "Нафас бароред" to (BREATH_TOTAL_MS - ms).toInt() / 1000 + 1
             }
         }
     }
 
     val ls = state.lessonState
+    val learn = ls?.lesson?.let { rememberPracticeState(it) }
+    val done = if (ls == null) 0f else (state.count.toFloat() / ls.lesson.target.coerceAtLeast(1)).coerceIn(0f, 1f)
     Column(Modifier.fillMaxSize()) {
         SulukTopBar(
             title = "Зикр ва муроқиба",
@@ -175,7 +169,7 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
                 Text(
                     ls.lesson.arabic,
                     style = arabicStyle(state.settings.arabicScale, 20f),
-                    maxLines = 2,
+                    maxLines = if (state.mode == TasbihMode.STRIKE) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -186,14 +180,15 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             TasbihMode.entries.forEach { m ->
                 FilterChip(
                     selected = state.mode == m,
                     onClick = { vm.setMode(m) },
-                    label = { Text(m.title) },
+                    label = { Text(m.title, maxLines = 1, softWrap = false) },
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = SulukColors.Emerald,
                         labelColor = SulukColors.Muted,
@@ -210,14 +205,17 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            MuridCanvas(
+            SalikCanvas(
                 mode = state.mode,
-                strikes = strikes,
+                tariqa = state.tariqa,
+                lesson = ls?.lesson,
+                done = done,
+                beadId = beadId,
+                beadGapMs = if (state.auto) extra.autoMs else null,
                 litLataif = state.litLataif,
-                activeLatifa = ls?.lesson?.latifa,
                 selectedLatifa = selectedLatifa,
-                breathing = state.mode == TasbihMode.MURAQABA,
                 breathMs = { breath.value },
+                learn = learn,
                 onTap = { vm.tap() },
                 onLatifaTap = { selectedLatifa = it },
                 modifier = Modifier.fillMaxSize(),
@@ -240,29 +238,29 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
                 Text("Имрӯз", style = MaterialTheme.typography.labelSmall, color = SulukColors.Muted)
                 Text("${state.today}", style = MaterialTheme.typography.titleLarge, color = SulukColors.Ivory)
             }
-            when (state.mode) {
-                TasbihMode.STRIKE -> HintCard(
-                    "«Ло» — аз зери ноф то толоқи сар · «илоҳа» — ба китфи рост · «иллаллоҳ» — бар қалби санавбарӣ",
-                    Modifier.align(Alignment.BottomCenter),
-                )
-                TasbihMode.LATAIF -> LatifaInfo(selectedLatifa, Modifier.align(Alignment.BottomCenter))
-                TasbihMode.MURAQABA -> HintCard(
-                    "${breathPhase.first} · ${breathPhase.second}",
-                    Modifier.align(Alignment.BottomCenter),
-                    big = true,
-                )
+            if (state.mode == TasbihMode.LATAIF) LatifaInfo(selectedLatifa, Modifier.align(Alignment.BottomCenter))
+        }
+
+        when (state.mode) {
+            TasbihMode.STRIKE -> learn?.practice?.beadSteps?.firstOrNull { it.tell.isNotEmpty() }?.let { HintLine(it.tell) }
+            TasbihMode.MURAQABA -> {
+                HintLine("${breathPhase.first} · ${breathPhase.second}", big = true)
+                MuraqabaTimer { timerEnd = true }
             }
+            TasbihMode.LEARN -> if (learn != null) {
+                StepBars(learn, Modifier.padding(horizontal = 20.dp))
+                HintLine(learn.practice.steps[learn.step].tell, big = true, lines = 2)
+            }
+            TasbihMode.LATAIF -> {}
         }
 
         AutoBeadBar(running = state.auto, onToggle = { vm.toggleAuto() })
-
-        if (state.mode == TasbihMode.MURAQABA) AmbientBar()
 
         // Controls
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+                .padding(horizontal = 24.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -313,6 +311,21 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
             dismissButton = {
                 TextButton(onClick = { completed = null }) { Text("Идомаи зикр", color = SulukColors.Muted) }
             },
+            containerColor = SulukColors.Emerald,
+        )
+    }
+
+    if (timerEnd) {
+        AlertDialog(
+            onDismissRequest = { timerEnd = false },
+            title = { Text("Муроқиба ба охир расид", color = SulukColors.GoldLight) },
+            text = {
+                Text(
+                    "Оҳиста чашм кушоед, салавот хонед ва ҳолати дилро лаҳзае нигоҳ доред. Ҳамагӣ дар муроқиба: ${extra.muraqabaTotal} дақиқа.",
+                    color = SulukColors.Ivory,
+                )
+            },
+            confirmButton = { TextButton(onClick = { timerEnd = false }) { Text("Алҳамдулиллоҳ", color = SulukColors.Gold) } },
             containerColor = SulukColors.Emerald,
         )
     }
@@ -370,7 +383,7 @@ private fun TasbihButton(count: Int, target: Int, completed: Boolean, locked: Bo
     val scale by animateFloatAsState(if (pressed) 0.93f else 1f, label = "press")
     Box(
         Modifier
-            .size(132.dp)
+            .size(116.dp)
             .scale(scale),
         contentAlignment = Alignment.Center,
     ) {
@@ -382,11 +395,11 @@ private fun TasbihButton(count: Int, target: Int, completed: Boolean, locked: Bo
         )
         Box(
             Modifier
-                .size(108.dp)
+                .size(94.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        listOf(SulukColors.GoldLight, SulukColors.Gold, Color(0xFF8C6B16))
+                        listOf(SulukColors.GoldLight, SulukColors.Gold, SulukColors.GoldDim)
                     )
                 )
                 .border(2.dp, SulukColors.GoldLight, CircleShape)
@@ -397,7 +410,7 @@ private fun TasbihButton(count: Int, target: Int, completed: Boolean, locked: Bo
                 Icon(Icons.Filled.Lock, contentDescription = "Қулф", tint = SulukColors.EmeraldNight)
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$count", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = SulukColors.EmeraldNight)
+                    Text("$count", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = SulukColors.EmeraldNight)
                     Text("/ $target", fontSize = 12.sp, color = SulukColors.EmeraldNight.copy(alpha = 0.75f))
                 }
             }
@@ -418,19 +431,70 @@ private fun RoundIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** What to do now, under the picture. [lines] are always kept free so that the picture does not jump. */
 @Composable
-private fun HintCard(text: String, modifier: Modifier = Modifier, big: Boolean = false) {
+private fun HintLine(text: String, big: Boolean = false, lines: Int = 1) {
     Text(
         text,
-        modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(SulukColors.EmeraldNight.copy(alpha = 0.75f))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 2.dp),
         style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
         color = if (big) SulukColors.GoldLight else SulukColors.Muted,
         textAlign = TextAlign.Center,
+        minLines = lines,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Quiet timer for muraqaba: a soft swell at the start and at the end, and the minutes are remembered. */
+@Composable
+private fun MuraqabaTimer(onEnd: () -> Unit) {
+    val c = LocalAppContainer.current
+    val extra by c.extra.state.collectAsStateWithLifecycle()
+    var left by remember { mutableIntStateOf(-1) }
+    val end by rememberUpdatedState(onEnd)
+    val running = left >= 0
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        c.feedback.stepDone()
+        val total = left
+        val start = android.os.SystemClock.elapsedRealtime()
+        while (left > 0) {
+            delay(500)
+            if (left < 0) return@LaunchedEffect
+            left = (total - ((android.os.SystemClock.elapsedRealtime() - start) / 1000).toInt()).coerceAtLeast(0)
+        }
+        c.feedback.complete()
+        c.extra.update { it.copy(muraqabaTotal = it.muraqabaTotal + total / 60) }
+        left = -1
+        end()
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        if (running) {
+            ProgressRing(1f - left / (extra.muraqabaMinutes * 60f), Modifier.size(30.dp), stroke = 4.dp)
+            Text("%02d:%02d".format(left / 60, left % 60), style = MaterialTheme.typography.headlineSmall, color = SulukColors.GoldLight)
+            TextButton(onClick = { left = -1 }) { Text("Бас", color = SulukColors.Muted) }
+        } else {
+            listOf(5, 10, 15, 20, 30).forEach { m ->
+                FilterChip(
+                    selected = extra.muraqabaMinutes == m,
+                    onClick = { c.extra.update { it.copy(muraqabaMinutes = m) } },
+                    label = { Text("$m", maxLines = 1) },
+                    colors = sulukChipColors(),
+                )
+            }
+            TextButton(onClick = { left = extra.muraqabaMinutes * 60 }) { Text("дақиқа · оғоз", color = SulukColors.GoldLight) }
+        }
+    }
 }
 
 @Composable
