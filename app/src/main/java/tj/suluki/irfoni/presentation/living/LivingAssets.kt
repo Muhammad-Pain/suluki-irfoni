@@ -74,7 +74,7 @@ fun LivingBackdrop(scene: LivingScene, clock: () -> Float) {
     }
 }
 
-/** Keeps the screen on, and hides the bars of the phone while [clean] so that only the picture is left. */
+/** Keeps the screen on, and hides the status bar while [clean] so that only the picture is left (hiding both bars would bring up a notice of the system). */
 @Composable
 fun LivingWindow(clean: Boolean, keepOn: Boolean = true) {
     val view = LocalView.current
@@ -92,7 +92,7 @@ fun LivingWindow(clean: Boolean, keepOn: Boolean = true) {
         onDispose {
             if (w != null) {
                 if (android.os.Build.VERSION.SDK_INT >= 28 && before != null) w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = before }
-                WindowCompat.getInsetsController(w, view).show(WindowInsetsCompat.Type.systemBars())
+                WindowCompat.getInsetsController(w, view).show(WindowInsetsCompat.Type.statusBars())
             }
         }
     }
@@ -100,6 +100,6 @@ fun LivingWindow(clean: Boolean, keepOn: Boolean = true) {
         val w = activity?.window ?: return@LaunchedEffect
         val bars = WindowCompat.getInsetsController(w, view)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (clean) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+        if (clean) bars.hide(WindowInsetsCompat.Type.statusBars()) else bars.show(WindowInsetsCompat.Type.statusBars())
     }
 }

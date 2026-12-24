@@ -134,13 +134,34 @@ def living():
         places("guide")
         music()
 
+    # a pack and a video of the phone become sounds of the user
+    import json
+    import zipfile
+    A = "app/src/main/assets"
+    with zipfile.ZipFile(f"{OUT}/pack.zip", "w") as z:
+        z.writestr("list.json", json.dumps([{"file": "shab.ogg", "title": "Sanjish 1", "hint": "pack"}]))
+        z.write(f"{A}/music/bahr.ogg", "shab.ogg")
+        z.write(f"{A}/sfx/wood_1.ogg", "tick_shab_1.ogg")
+    adb("push", f"{OUT}/pack.zip", "/sdcard/Download/pack.zip")
+    r = subprocess.run("which ffmpeg || (sudo apt-get install -y ffmpeg >/dev/null 2>&1); ffmpeg -v error -y -f lavfi -i testsrc=s=320x240:d=9 -f lavfi -i sine=300:d=9 "
+                       f"-c:v mpeg4 -c:a aac {OUT}/navor.mp4", shell=True, capture_output=True, text=True)
+    say("video", r.returncode, r.stderr[-200:], adb("push", f"{OUT}/navor.mp4", "/sdcard/Download/navor.mp4").strip()[-80:])
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/navor.mp4")
+
     again(972, 2225)
     slide(7)
     places("menu")
     if tap("Садоҳо", 8):
-        tap("Найи саҳар", 8)
-        places("sounds")
-        music()
+        for name in ("pack.zip", "navor.mp4"):
+            tap("Садои худам", 8)
+            seen = [t or d for t, d, _ in nodes()]
+            say("picker", seen[:40])
+            if name not in seen:
+                tap("Show roots", 4)
+                tap("Downloads", 6, last=True)
+            tap(name, 10)
+            places("sounds after " + name)
+            music()
 
 
 def tour():
