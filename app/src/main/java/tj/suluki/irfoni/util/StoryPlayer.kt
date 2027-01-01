@@ -64,7 +64,7 @@ class StoryPlayer(private val context: Context, private val scope: CoroutineScop
             p.setAudioAttributes(attributes)
             runCatching { p.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK) }
             p.prepare()
-            if (fromMs > 0) p.seekTo(fromMs.coerceAtMost(p.duration - 200), MediaPlayer.SEEK_CLOSEST)
+            if (fromMs > 0) p.seekTo(fromMs.coerceAtMost(p.duration - 200).coerceAtLeast(0).toLong(), MediaPlayer.SEEK_CLOSEST)
             p.setOnCompletionListener { scope.launch(Dispatchers.Main) { if (player === p) ended() } }
         } catch (_: Exception) {
             runCatching { p.release() }
@@ -116,7 +116,7 @@ class StoryPlayer(private val context: Context, private val scope: CoroutineScop
     fun seek(ms: Int) {
         val p = player ?: return
         val to = ms.coerceIn(0, (p.duration - 200).coerceAtLeast(0))
-        runCatching { p.seekTo(to, MediaPlayer.SEEK_CLOSEST) }
+        runCatching { p.seekTo(to.toLong(), MediaPlayer.SEEK_CLOSEST) }
         _state.value = _state.value.copy(position = to)
     }
 
