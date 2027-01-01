@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import time
+from xml.etree import ElementTree
 
 APK, OUT = sys.argv[1], sys.argv[2]
 WHAT = sys.argv[3] if len(sys.argv) > 3 else "all"
@@ -37,13 +38,15 @@ def nodes():
         x = adb("shell", "cat", "/sdcard/u.xml")
         if "<node" in x:
             out = []
-            for m in re.finditer(r"<node [^>]*>", x):
-                n = m.group(0)
-                t = re.search(r' text="([^"]*)"', n).group(1)
-                d = re.search(r'content-desc="([^"]*)"', n).group(1)
-                b = [int(v) for v in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups()]
+            try:
+                tree = ElementTree.fromstring(x[x.index("<?xml"):x.rindex(">") + 1].encode("utf-8"))
+            except (ValueError, ElementTree.ParseError):
+                time.sleep(1)
+                continue
+            for n in tree.iter("node"):
+                t, d = n.get("text") or "", n.get("content-desc") or ""
                 if t or d:
-                    out.append((t, d, b))
+                    out.append((t, d, [int(v) for v in re.findall(r"-?\d+", n.get("bounds"))]))
             return out
         time.sleep(1)
     return []
