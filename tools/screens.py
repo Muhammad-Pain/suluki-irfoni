@@ -1,4 +1,4 @@
-"""Walks through the app on an emulator and takes pictures: python3 tools/screens.py <apk> <out dir> [all|lessons]."""
+"""Walks through the app on an emulator and takes pictures: python3 tools/screens.py <apk> <out dir> [all|lessons|living|new]."""
 import os
 import re
 import subprocess
@@ -223,6 +223,95 @@ def tour():
     back()
 
 
+def fresh():
+    """Stories with their recordings, the garden, «Муршид ва сабақ», and a finished lesson that must not open the next one."""
+    def texts():
+        return [t or d for t, d, _ in nodes()]
+
+    def find(text, most=12):
+        for _ in range(most):
+            if any(text in (t, d) for t, d, _ in nodes()):
+                return tap(text, 6)
+            swipe(0.75, 0.4, 2)
+        say("NOT FOUND after scrolling", text, texts()[:40])
+        return False
+
+    def sound(what):
+        a = adb("shell", "dumpsys", "audio")
+        say(what, re.findall(r"AudioPlaybackConfiguration[^\n]*state:started[^\n]*", a)[-3:])
+
+    def home():
+        adb("shell", "am", "force-stop", PKG)
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        time.sleep(18)
+
+    def rows():
+        adb("root")
+        time.sleep(3)
+        d = f"/data/data/{PKG}/databases"
+        names = [n for n in adb("shell", "ls", d).split() if n.endswith(".db")]
+        for n in names:
+            say("lessons", adb("shell", "sqlite3", f"{d}/{n}", "'select * from lesson_progress'").strip()[:600])
+
+    time.sleep(15)
+    home()
+    if find("Қиссаҳо бо овоз"):
+        say("stories", texts()[:16])
+        tap("Қиссаи рӯз", 8)
+        say("story", texts()[:30])
+        if tap("Гӯш кардан", 9):
+            sound("voice tj")
+            say("player tj", texts()[-16:])
+        if tap("Русский", 9):
+            sound("voice ru")
+            say("player ru", texts()[:30])
+        tap("Най дар замина", 5)
+        sound("voice and ney")
+        tap("Таваққуф", 4)
+        sound("paused")
+    home()
+    if find("Муршид ва сабақ"):
+        say("murshid", texts()[:30])
+        if tap("Аз муршид гирифтам", 3) and tap("Бале, гирифтам", 4):
+            say("lesson given", texts()[:30])
+        rows()
+
+    def sql(q):
+        d = f"/data/data/{PKG}/databases"
+        n = [n for n in adb("shell", "ls", d).split() if n.endswith(".db")][0]
+        return adb("shell", "sqlite3", f"{d}/{n}", f'"{q}"').strip()
+
+    # as on the phone of a murid who had finished 25 lessons and found the 26th open
+    adb("shell", "am", "force-stop", PKG)
+    say("sql", sql("delete from lesson_progress;"),
+        sql("with recursive n(i) as (select 1 union all select i+1 from n where i<25) insert into lesson_progress(tariqa,lessonNumber,count,completed,unlocked,updatedAt) select 'NAQSHBANDI',i,100000000,1,1,1000*i from n;"),
+        sql("insert into lesson_progress(tariqa,lessonNumber,count,completed,unlocked,updatedAt) values('NAQSHBANDI',26,0,0,1,25000);"))
+    adb("shell", "rm", f"/data/data/{PKG}/shared_prefs/suluk_murshid.xml")
+    home()
+    say("26 after the update:", sql("select * from lesson_progress where lessonNumber>24;"), texts()[:24])
+    # the 26th is given, its last zikr is counted: the 27th must stay closed
+    adb("shell", "am", "force-stop", PKG)
+    sql("update lesson_progress set unlocked=1, count=99999999 where lessonNumber=26;")
+    home()
+    if find("Идомаи зикр"):
+        xy(0.5, 0.45, 4)
+        say("after the last bead", texts()[:30])
+        say("rows:", sql("select * from lesson_progress where lessonNumber>24;"))
+
+    home()
+    if find("Боғи зикр"):
+        say("garden", texts()[:30])
+        if tap("Ба тасбеҳ", 10):
+            say("living", texts()[:30])
+            for k in range(6):
+                tap("Аниматсияи дигар", 2)
+                for _ in range(3):
+                    xy(0.5, 0.72, 0.8)
+                say("effect", k, texts()[:12])
+
+
+if WHAT == "new":
+    fresh()
 if WHAT == "living":
     living()
 if WHAT == "all":

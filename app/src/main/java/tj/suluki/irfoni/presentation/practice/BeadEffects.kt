@@ -40,6 +40,7 @@ class BeadTrail(private val n: Int = 32) {
     private var head = 0
 
     fun add(i: Int, clock: Float) {
+        for (k in 0 until n) if (index[k] == i) index[k] = -1
         index[head] = i
         time[head] = clock
         head = (head + 1) % n
