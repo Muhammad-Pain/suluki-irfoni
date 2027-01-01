@@ -37,7 +37,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Landscape
+import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
@@ -67,10 +69,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,10 +92,15 @@ import tj.suluki.irfoni.data.content.ClosingWords
 import tj.suluki.irfoni.data.content.ContentRegistry
 import tj.suluki.irfoni.di.AppContainer
 import tj.suluki.irfoni.presentation.navigation.LocalAppContainer
+import tj.suluki.irfoni.presentation.navigation.Routes
+import tj.suluki.irfoni.presentation.practice.BeadEffect
 import tj.suluki.irfoni.presentation.practice.BeadFrame
 import tj.suluki.irfoni.presentation.practice.BeadRound
 import tj.suluki.irfoni.presentation.practice.BeadStone
+import tj.suluki.irfoni.presentation.practice.BeadTrail
 import tj.suluki.irfoni.presentation.practice.LivingScene
+import tj.suluki.irfoni.presentation.practice.Plant
+import tj.suluki.irfoni.presentation.practice.drawBeadEffect
 import tj.suluki.irfoni.presentation.practice.drawBeadString
 import tj.suluki.irfoni.presentation.practice.drawCountRing
 import tj.suluki.irfoni.presentation.practice.rememberClock
@@ -143,12 +153,24 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
     var touchedAt by remember { mutableIntStateOf(0) }
     var clean by remember { mutableStateOf(false) }
 
-    // slow things: light after a bead, swing of the tassel
+    val effect = BeadEffect.from(extra.livingEffect)
+    val trail = remember(target, zikr.id) { BeadTrail() }
+    var endLight by remember(target, zikr.id) { mutableFloatStateOf(0f) }
+    var note by remember { mutableStateOf("") }
+    LaunchedEffect(note) {
+        if (note.isNotEmpty()) {
+            delay(2200)
+            note = ""
+        }
+    }
+
+    // slow things: light after a bead, swing of the tassel, the end of a round
     var pulse by remember { mutableFloatStateOf(1f) }
     var swing by remember { mutableFloatStateOf(0f) }
     var swingSpeed by remember { mutableFloatStateOf(0f) }
     val clock = rememberClock { dt ->
         if (pulse < 1f) pulse = (pulse + dt / 0.8f).coerceAtMost(1f)
+        if (finished) endLight = (endLight + dt / 6f).coerceAtMost(1f) else if (endLight > 0f) endLight = 0f
         val v = pos.velocity.coerceIn(-8f, 8f)
         swingSpeed += (-30f * swing - 2.2f * swingSpeed - 34f * v) * dt
         swing = (swing + swingSpeed * dt).coerceIn(-24f, 24f)
@@ -159,14 +181,16 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
             finished = false
             lap += 1
             count = 0
+            trail.clear()
         }
         count += 1
         pulse = 0f
+        trail.add(count, clock())
         val done = count >= target
         if (done) c.feedback.complete() else c.feedback.tick(soft = auto)
         val day = DateUtil.dayIndex().toLong()
         c.extra.update {
-            it.copy(livingCount = if (done) 0 else count, livingDay = day, livingToday = (if (it.livingDay == day) it.livingToday else 0) + 1, livingTotal = it.livingTotal + 1)
+            it.copy(livingCount = if (done) 0 else count, livingDay = day, livingToday = (if (it.livingDay == day) it.livingToday else 0) + 1, livingTotal = it.livingTotal + 1, garden = if (done) (it.garden + Plant.of(target).code).takeLast(3000) else it.garden)
         }
         val wird = wirdFor(zikr)
         val goal = (lap * round.size + count).toFloat()
@@ -234,6 +258,24 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
         val frame = remember(w, h) { BeadFrame(w, h) }
         val high = maxHeight
         LivingBackdrop(scene, clock)
+        if (effect != BeadEffect.OROM) {
+            val words = rememberTextMeasurer()
+            val short = remember(zikr.id) { zikr.arabic.trim().let { a -> if (a.length <= 30 && '\n' !in a && '،' !in a) a else "اللّٰه" } }
+            val written = remember(short, density) { words.measure(short, arabicStyle(1f, 30f), softWrap = false, maxLines = 1) }
+            val unit = with(density) { 30.sp.toPx() }
+            Canvas(Modifier.fillMaxSize()) {
+                drawBeadEffect(
+                    effect, frame, Offset(size.width / 2f, size.height * RING_Y), frame.u * RING_R,
+                    if (finished) target else count, target, endLight, clock(), trail, stone, written.size.width / unit,
+                ) { at, size, color ->
+                    val k = size / unit
+                    withTransform({
+                        translate(at.x, at.y)
+                        scale(k, k, Offset.Zero)
+                    }) { drawText(written, color = color, topLeft = Offset(-written.size.width / 2f, -written.size.height / 2f)) }
+                }
+            }
+        }
 
         // the whole screen counts: a touch, or a pull of the string to the left like with a real tasbih
         Box(
@@ -315,6 +357,14 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
                 touchedAt++
                 c.extra.update { it.copy(livingMusic = if (musicOn != null) "" else "auto") }
             }
+            GlassIcon(Icons.Filled.LocalFlorist, "Боғи зикр", scene) { nav.navigate(Routes.GARDEN) }
+            GlassIcon(Icons.Filled.AutoAwesome, "Аниматсияи дигар", scene) {
+                touchedAt++
+                val all = BeadEffect.entries
+                val e = all[(effect.ordinal + 1) % all.size]
+                note = "${e.title}: ${e.hint}"
+                c.extra.update { it.copy(livingEffect = e.name) }
+            }
             GlassIcon(Icons.Filled.Landscape, "Манзараи дигар", scene) {
                 touchedAt++
                 val all = LivingScene.entries
@@ -333,7 +383,7 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
         ) {
             val day = DateUtil.dayIndex().toLong()
             Text(
-                if (extra.livingTotal == 0) "Ба экран ламс кунед — дона мегузарад" else "Имрӯз ${if (extra.livingDay == day) extra.livingToday else 0} · ҳамагӣ ${extra.livingTotal}",
+                if (note.isNotEmpty()) note else if (extra.livingTotal == 0) "Ба экран ламс кунед — дона мегузарад" else "Имрӯз ${if (extra.livingDay == day) extra.livingToday else 0} · ҳамагӣ ${extra.livingTotal}",
                 style = MaterialTheme.typography.bodyMedium.copy(shadow = SoftShadow),
                 color = Color(0xFFE6DDC8),
             )
@@ -363,7 +413,7 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             val word = ClosingWords[(extra.livingTotal / target.coerceAtLeast(1)) % ClosingWords.size]
-            ClosingCard(word.arabic, word.text, word.source, scene, Modifier.padding(top = high * 0.085f), onMore = { step() }, onEnd = { nav.popBackStack() })
+            ClosingCard(word.arabic, word.text, word.source, scene, Modifier.padding(top = high * 0.085f), onMore = { step() }, onGarden = { nav.navigate(Routes.GARDEN) }, onEnd = { nav.popBackStack() })
         }
     }
     if (sheet) LivingSheet(onDismiss = { sheet = false })
@@ -417,7 +467,7 @@ private fun ZikrCard(arabic: String, reading: String, meaning: String, scale: Fl
 }
 
 @Composable
-private fun ClosingCard(arabic: String, text: String, source: String, scene: LivingScene, modifier: Modifier, onMore: () -> Unit, onEnd: () -> Unit) {
+private fun ClosingCard(arabic: String, text: String, source: String, scene: LivingScene, modifier: Modifier, onMore: () -> Unit, onGarden: () -> Unit, onEnd: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Column(
         modifier
@@ -435,8 +485,9 @@ private fun ClosingCard(arabic: String, text: String, source: String, scene: Liv
         Text(arabic, style = arabicStyle(1f, 18f).copy(lineHeight = 31.sp, color = Color(0xFFEFE3C6)))
         Text("«$text»", style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory, textAlign = TextAlign.Center)
         Text(source, style = MaterialTheme.typography.labelMedium, color = Color(0xFFCDBF9C))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = onMore) { Text("Боз як давр", color = Color(0xFFF3CF7E), style = MaterialTheme.typography.titleMedium) }
+            TextButton(onClick = onGarden) { Text("Ба боғ", color = Color(0xFFBFE8A8), style = MaterialTheme.typography.titleMedium) }
             TextButton(onClick = onEnd) { Text("Тамом", color = Color(0xFFD8CFB8), style = MaterialTheme.typography.titleMedium) }
         }
     }

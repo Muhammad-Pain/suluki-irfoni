@@ -50,6 +50,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
             root.put("prefs", prefsToJson("suluk_extra"))
             root.put("vocab", prefsToJson("suluk_vocab"))
             root.put("stories", prefsToJson("suluk_stories"))
+            root.put("murshid", prefsToJson("suluk_murshid"))
             context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(root.toString().toByteArray(Charsets.UTF_8)) }
                 ?: error("Файл кушода нашуд")
             rows
@@ -92,6 +93,10 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
             root.optJSONObject("prefs")?.let { jsonToPrefs("suluk_extra", it) }
             root.optJSONObject("vocab")?.let { jsonToPrefs("suluk_vocab", it) }
             root.optJSONObject("stories")?.let { jsonToPrefs("suluk_stories", it) }
+            val murshid = root.optJSONObject("murshid")
+            if (murshid != null) jsonToPrefs("suluk_murshid", murshid)
+            // a copy made by an older version may hold a lesson that had opened by itself: check it at the next start
+            else context.getSharedPreferences("suluk_murshid", Context.MODE_PRIVATE).edit().putBoolean("rule_2", false).apply()
             rows
         }
     }

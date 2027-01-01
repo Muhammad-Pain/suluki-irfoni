@@ -7,7 +7,9 @@ import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.LocalLibrary
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.sp
@@ -88,6 +90,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -187,6 +190,7 @@ fun HomeScreen(nav: NavHostController) {
         item { AnimatedHeader() }
         item { NextPrayerCard(nav) }
         item { TariqaSwitcher(selected = tariqa, onSelect = vm::selectTariqa) }
+        item(key = "murshid_notice") { MurshidNotice() }
 
         if (progress != null) {
             item { RankCard(progress, state.stats) }
@@ -211,7 +215,7 @@ fun HomeScreen(nav: NavHostController) {
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "${current.count} / ${current.lesson.target} зикр",
+                            if (current.completed) "Анҷом ёфт · ${current.count} зикр · такрор то сабақи нав" else "${current.count} / ${current.lesson.target} зикр",
                             style = MaterialTheme.typography.labelMedium,
                             color = SulukColors.Muted,
                         )
@@ -229,6 +233,11 @@ fun HomeScreen(nav: NavHostController) {
                                 Text("Нияту шарҳ", color = SulukColors.GoldLight)
                             }
                         }
+                        TextButton(onClick = { nav.navigate(Routes.MURSHID) }) {
+                            Icon(Icons.Filled.LockOpen, contentDescription = null, tint = SulukColors.Gold, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Муршид сабақи нав дод?", color = SulukColors.Gold)
+                        }
                     }
                 }
             }
@@ -243,17 +252,19 @@ fun HomeScreen(nav: NavHostController) {
                 "Роҳи ирфон", "Сулук, зикр ва суҳбати пирон", SulukColors.Gold,
                 listOf(
                     HomeEntry("Сабақҳои сулук", Icons.Filled.AutoStories) { nav.navigateTab(Routes.LESSONS) },
+                    HomeEntry("Муршид ва сабақ", Icons.Filled.LockOpen, isNew = true) { nav.navigate(Routes.MURSHID) },
                     HomeEntry("Харитаи сулук", Icons.Filled.Route) { nav.navigate(Routes.pathMap(tariqa)) },
                     HomeEntry("Омӯзиши зикр", Icons.Filled.PlayArrow) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 3)) },
-                    HomeEntry("Тасбеҳи зинда", Icons.Filled.Grain, isNew = true) { nav.navigate(Routes.living()) },
-                    HomeEntry("Муроқибаи роҳнамоӣ", Icons.Filled.NightsStay, isNew = true) { nav.navigate(Routes.GUIDES) },
+                    HomeEntry("Тасбеҳи зинда", Icons.Filled.Grain) { nav.navigate(Routes.living()) },
+                    HomeEntry("Боғи зикр", Icons.Filled.LocalFlorist, isNew = true) { nav.navigate(Routes.GARDEN) },
+                    HomeEntry("Муроқибаи роҳнамоӣ", Icons.Filled.NightsStay) { nav.navigate(Routes.GUIDES) },
                     HomeEntry("Муроқибаи сабақ", Icons.Filled.Visibility) { nav.navigate(Routes.tasbih(tariqa, currentNumber, 2)) },
                     HomeEntry("Силсилаи зикрҳо", Icons.Filled.Autorenew) { nav.navigate(Routes.ZIKR_FLOWS) },
                     HomeEntry("Роҳи наздикӣ", Icons.Filled.Star) { nav.navigate(Routes.article("path_faster")) },
                     HomeEntry("Машоих ва силсила", Icons.Filled.AccountTree) { nav.navigate(Routes.SHEIKHS) },
                     HomeEntry("Китобҳои бузургон", Icons.Filled.LocalLibrary) { nav.navigate(Routes.articles("MASTERS")) },
                     HomeEntry("Вирди ҳаррӯза", Icons.Filled.Checklist) { nav.navigate(Routes.WIRD) },
-                    HomeEntry("Қиссаҳо", Icons.Filled.HistoryEdu) { nav.navigate(Routes.STORIES) },
+                    HomeEntry("Қиссаҳо бо овоз", Icons.Filled.HistoryEdu, isNew = true) { nav.navigate(Routes.STORIES) },
                     HomeEntry("Дафтари мурид", Icons.Filled.EditNote) { nav.navigate(Routes.JOURNAL) },
                 ),
             ),
@@ -570,6 +581,18 @@ private fun WeekChart() {
 private object HomeIntro {
     /** The entrance animation plays once per app start, not every time the home tab returns. */
     var played = false
+}
+
+/** Said once: a lesson that had opened by itself has been closed again. */
+@Composable
+private fun MurshidNotice() {
+    val c = LocalAppContainer.current
+    val s by c.murshid.state.collectAsStateWithLifecycle()
+    if (s.notice.isEmpty()) return
+    GoldCard(Modifier.padding(horizontal = 16.dp)) {
+        Text(s.notice, style = MaterialTheme.typography.bodyMedium, color = SulukColors.Ivory)
+        TextButton(onClick = { c.murshid.update { it.copy(notice = "") } }, modifier = Modifier.align(Alignment.End)) { Text("Фаҳмидам", color = SulukColors.Gold) }
+    }
 }
 
 private data class HomeEntry(val title: String, val icon: ImageVector, val isNew: Boolean = false, val go: () -> Unit)

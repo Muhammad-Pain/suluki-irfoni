@@ -22,11 +22,19 @@ data class Story(
     val lesson: String,
     val source: String,
 ) {
-    /** The whole text as it is read aloud. */
-    val spoken: String get() = "$title.\n$body\nИбрат: $lesson"
+    val paragraphs: List<String> get() = body.split('\n')
 }
 
-data class StoryBook(val collections: List<StoryCollection>, val stories: List<Story>) {
+/** Text of a story in Russian: title, body, lesson. */
+data class StoryText(val title: String, val body: String, val lesson: String)
+
+data class StoryBook(
+    val collections: List<StoryCollection>,
+    val stories: List<Story>,
+    val russian: Map<String, StoryText> = emptyMap(),
+    /** Seconds at which the parts of a recording begin (title, paragraphs, lesson) and its length, by language and story. */
+    val times: Map<String, Map<String, List<Float>>> = emptyMap(),
+) {
     private val byId = stories.associateBy { it.id }
     fun story(id: String): Story? = byId[id]
     fun of(collection: String): List<Story> = stories.filter { it.collection == collection }
@@ -63,12 +71,27 @@ class StoryRepository(context: Context) {
         prefs.edit().putFloat("font", v).apply()
     }
 
-    /** While true, the next story starts by itself when one has been read aloud to the end. */
-    @Volatile var chain: Boolean = false
+    private val _listen = MutableStateFlow(
+        StoryListen(
+            lang = prefs.getString("lang", "tj") ?: "tj",
+            speed = prefs.getFloat("speed", 1f),
+            chain = prefs.getBoolean("chain", false),
+            ney = prefs.getBoolean("ney", false),
+        ),
+    )
+    /** How the stories are listened to. */
+    val listen: StateFlow<StoryListen> = _listen.asStateFlow()
+
+    fun setListen(l: StoryListen) {
+        _listen.value = l
+        prefs.edit().putString("lang", l.lang).putFloat("speed", l.speed).putBoolean("chain", l.chain).putBoolean("ney", l.ney).apply()
+    }
+
+    private fun json(name: String) = JSONObject(app.assets.open("stories/$name").bufferedReader(Charsets.UTF_8).use { it.readText() })
 
     suspend fun book(): StoryBook = book ?: lock.withLock {
         book ?: withContext(Dispatchers.IO) {
-            val root = JSONObject(app.assets.open("stories/stories.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val root = json("stories.json")
             val cols = root.getJSONArray("collections")
             val collections = List(cols.length()) { i ->
                 val o = cols.getJSONObject(i)
@@ -79,7 +102,18 @@ class StoryRepository(context: Context) {
                 val o = arr.getJSONObject(i)
                 Story(o.getString("id"), o.getString("c"), o.getString("g"), o.getString("t"), o.getString("b"), o.getString("l"), o.getString("s"))
             }
-            StoryBook(collections, stories).also { book = it }
+            val russian = runCatching {
+                val o = json("ru.json")
+                o.keys().asSequence().associateWith { k -> o.getJSONObject(k).let { StoryText(it.getString("t"), it.getString("b"), it.getString("l")) } }
+            }.getOrDefault(emptyMap())
+            val times = runCatching {
+                val o = json("times.json")
+                o.keys().asSequence().associateWith { lang ->
+                    val l = o.getJSONObject(lang)
+                    l.keys().asSequence().associateWith { k -> l.getJSONArray(k).let { a -> List(a.length()) { a.getDouble(it).toFloat() } } }
+                }
+            }.getOrDefault(emptyMap())
+            StoryBook(collections, stories, russian, times).also { book = it }
         }
     }
 
@@ -90,3 +124,6 @@ class StoryRepository(context: Context) {
         prefs.edit().putStringSet("read", next).apply()
     }
 }
+
+/** [lang] "tj" or "ru", [speed] of the voice, [chain] = go on with the next story, [ney] = soft ney under the voice. */
+data class StoryListen(val lang: String = "tj", val speed: Float = 1f, val chain: Boolean = false, val ney: Boolean = false)

@@ -77,6 +77,10 @@ class AppContainer(context: Context) {
     val hadith = tj.suluki.irfoni.data.hadith.HadithRepository(context.applicationContext)
     val reader = tj.suluki.irfoni.util.ReadAloud(context.applicationContext)
     val stories = tj.suluki.irfoni.data.stories.StoryRepository(context.applicationContext)
+    val storyPlayer = tj.suluki.irfoni.util.StoryPlayer(context.applicationContext, appScope)
+
+    // lessons are given by the murshid: dates, questions
+    val murshid = tj.suluki.irfoni.data.extra.MurshidStore(context.applicationContext)
 
     // calm music, and the sounds that the user has added himself
     val music = CalmMusic(context.applicationContext, appScope)
@@ -86,6 +90,16 @@ class AppContainer(context: Context) {
     }
 
     init {
+        // older versions opened the next lesson by themselves; such a lesson is closed again, once
+        appScope.launch {
+            if (murshid.oldRule) runCatching { progressRepository.closeOpenedByItself() }.onSuccess { closed ->
+                murshid.oldRule = false
+                if (closed.isNotEmpty()) {
+                    val list = closed.entries.joinToString(", ") { (t, n) -> "$n (${t.title})" }
+                    murshid.update { it.copy(notice = "Сабақи $list худаш кушода шуда буд, ҳоло боз баста аст. Сабақи нав танҳо он вақт кушода мешавад, ки шумо «Аз муршид гирифтам»-ро пахш кунед.") }
+                }
+            }
+        }
         // no music under the recitation of the Quran
         appScope.launch {
             kotlinx.coroutines.flow.combine(quranAudio.state, speaker.speaking) { q, w -> q.isPlaying || w != null }.collect {

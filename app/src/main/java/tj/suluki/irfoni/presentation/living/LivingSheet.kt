@@ -48,6 +48,7 @@ import tj.suluki.irfoni.presentation.components.SectionTitle
 import tj.suluki.irfoni.presentation.components.TempoSlider
 import tj.suluki.irfoni.presentation.components.sulukChipColors
 import tj.suluki.irfoni.presentation.navigation.LocalAppContainer
+import tj.suluki.irfoni.presentation.practice.BeadEffect
 import tj.suluki.irfoni.presentation.practice.BeadStone
 import tj.suluki.irfoni.presentation.practice.LivingScene
 import tj.suluki.irfoni.presentation.theme.SulukColors
@@ -79,6 +80,13 @@ fun LivingSheet(onDismiss: () -> Unit) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 LivingScene.entries.forEach { s -> SceneThumb(s, LivingScene.from(extra.livingScene) == s) { c.extra.update { it.copy(livingScene = s.name) } } }
             }
+            SectionTitle("Аниматсияи ҳар дона")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BeadEffect.entries.forEach { e ->
+                    FilterChip(BeadEffect.from(extra.livingEffect) == e, { c.extra.update { it.copy(livingEffect = e.name) } }, { Text(e.title) }, colors = colors)
+                }
+            }
+            Text(BeadEffect.from(extra.livingEffect).hint, style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
             SectionTitle("Донаҳо")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BeadStone.entries.forEach { s -> StoneThumb(s, BeadStone.from(extra.livingStone) == s) { c.extra.update { it.copy(livingStone = s.name) } } }

@@ -17,6 +17,7 @@ import tj.suluki.irfoni.domain.model.WirdToday
 data class ZikrResult(
     val newCount: Int,
     val justCompleted: Boolean,
+    /** The lesson after a finished one; it is still closed until the murshid gives it. */
     val nextLesson: Lesson?,
     val rankBefore: Rank,
     val rankAfter: Rank,
@@ -46,7 +47,12 @@ interface ProgressRepository {
     fun observeTodayZikr(): Flow<Int>
     fun observeTotalZikr(): Flow<Int>
     suspend fun addZikr(tariqa: Tariqa, lessonNumber: Int, delta: Int): ZikrResult
+    /** The murshid has given this lesson: it opens, and the lessons before it count as finished. */
     suspend fun unlockUpTo(tariqa: Tariqa, lessonNumber: Int)
+    /** Closes this lesson and all later ones again; their counts are kept. */
+    suspend fun closeFrom(tariqa: Tariqa, lessonNumber: Int)
+    /** Once after the update: closes the lessons that older versions opened by themselves. Returns what was closed. */
+    suspend fun closeOpenedByItself(): Map<Tariqa, Int>
     suspend fun resetTariqa(tariqa: Tariqa)
 }
 

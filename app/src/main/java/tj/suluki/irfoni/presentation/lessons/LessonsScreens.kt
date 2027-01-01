@@ -80,7 +80,11 @@ import tj.suluki.irfoni.presentation.components.SulukTopBar
 import tj.suluki.irfoni.presentation.components.TariqaSwitcher
 import tj.suluki.irfoni.presentation.navigation.LocalAppContainer
 import tj.suluki.irfoni.presentation.navigation.Routes
+import tj.suluki.irfoni.presentation.murshid.ReceiveLessonDialog
+import tj.suluki.irfoni.presentation.murshid.closeLesson
+import tj.suluki.irfoni.presentation.murshid.receiveLesson
 import tj.suluki.irfoni.presentation.theme.SulukColors
+import tj.suluki.irfoni.util.DateUtil
 
 class LessonsViewModel(private val c: AppContainer) : ViewModel() {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -156,6 +160,11 @@ fun LessonsScreen(nav: NavHostController) {
                             nav.navigate(Routes.lesson(p.tariqa, s.lesson.number))
                         }
                     }
+                }
+            }
+            item {
+                OutlinedButton(onClick = { nav.navigate(Routes.MURSHID) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Муршид ва сабақ: сабақи навро қайд кардан", color = SulukColors.GoldLight)
                 }
             }
             item {
@@ -247,8 +256,12 @@ class LessonDetailViewModel(private val c: AppContainer, val tariqa: Tariqa, val
         combine(c.observeProgress(tariqa), c.settings) { p, s -> p.states.firstOrNull { it.lesson.number == number } to s }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to AppSettings())
 
-    fun unlock() {
-        viewModelScope.launch { c.progressRepository.unlockUpTo(tariqa, number) }
+    fun receive() {
+        viewModelScope.launch { c.receiveLesson(tariqa, number) }
+    }
+
+    fun close() {
+        viewModelScope.launch { c.closeLesson(tariqa, number) }
     }
 
     fun makeActive() {
@@ -264,6 +277,8 @@ fun LessonDetailScreen(nav: NavHostController, tariqa: Tariqa, number: Int) {
     val s = pair.first
     val settings = pair.second
     var confirmUnlock by remember { mutableStateOf(false) }
+    var confirmClose by remember { mutableStateOf(false) }
+    val murshid by container.murshid.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
         SulukTopBar("${tariqa.title} · Сабақи $number", onBack = { nav.popBackStack() })
@@ -353,13 +368,35 @@ fun LessonDetailScreen(nav: NavHostController, tariqa: Tariqa, number: Int) {
                     Spacer(Modifier.width(8.dp))
                     Text(if (s.completed) "Такрори зикр" else "Оғози зикр", fontWeight = FontWeight.Bold)
                 }
+                murshid.received[container.murshid.key(tariqa, number)]?.let { d ->
+                    Text(
+                        "Аз муршид гирифта шуд: ${DateUtil.formatDate(java.time.LocalDate.ofEpochDay(d))}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SulukColors.Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (s.completed) {
+                    Text(
+                        "Ин сабақ анҷом ёфт. Сабақи навбатӣ худаш кушода намешавад: онро муршид медиҳад. То он вақт ҳамин зикрро такрор кунед.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SulukColors.Muted,
+                    )
+                } else if (number > 1) {
+                    TextButton(onClick = { confirmClose = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = SulukColors.Muted, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Ин сабақро ҳанӯз аз муршид нагирифтаам — бастан", color = SulukColors.Muted)
+                    }
+                }
             } else {
                 GoldCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Lock, contentDescription = null, tint = SulukColors.Muted)
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            "Ин сабақ ҳанӯз қулф аст. Сабақи пешинаро бо расидан ба ҳадафи зикр анҷом диҳед.",
+                            "Ин сабақ баста аст. Онро танҳо муршид медиҳад: баъди гирифтани сабақ тугмаи поёнро пахш кунед.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = SulukColors.Muted,
                         )
@@ -368,7 +405,7 @@ fun LessonDetailScreen(nav: NavHostController, tariqa: Tariqa, number: Int) {
                     OutlinedButton(onClick = { confirmUnlock = true }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.LockOpen, contentDescription = null, tint = SulukColors.GoldLight)
                         Spacer(Modifier.width(8.dp))
-                        Text("Иҷозати муршид дорам — кушодан", color = SulukColors.GoldLight)
+                        Text("Аз муршид гирифтам", color = SulukColors.GoldLight)
                     }
                 }
             }
@@ -376,22 +413,24 @@ fun LessonDetailScreen(nav: NavHostController, tariqa: Tariqa, number: Int) {
         }
     }
 
-    if (confirmUnlock) {
+    if (confirmUnlock && s != null) {
+        ReceiveLessonDialog(s.lesson, number - 1, { confirmUnlock = false }) {
+            confirmUnlock = false
+            vm.receive()
+        }
+    }
+    if (confirmClose) {
         AlertDialog(
-            onDismissRequest = { confirmUnlock = false },
-            title = { Text("Кушодани сабақ") },
-            text = {
-                Text("Ҳамаи сабақҳои пеш аз сабақи $number анҷомёфта ҳисоб мешаванд ва ин сабақ кушода мешавад. Танҳо бо иҷозати муршид ин корро кунед.")
-            },
+            onDismissRequest = { confirmClose = false },
+            title = { Text("Бастани сабақи $number", color = SulukColors.GoldLight) },
+            text = { Text("Сабақи $number баста мешавад ва шумо ба сабақи ${number - 1} бармегардед. Зикрҳои шумурдашуда нигоҳ дошта мешаванд.", color = SulukColors.Ivory) },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.unlock()
-                    confirmUnlock = false
-                }) { Text("Кушодан", color = SulukColors.Gold) }
+                    vm.close()
+                    confirmClose = false
+                }) { Text("Бастан", color = SulukColors.Gold) }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmUnlock = false }) { Text("Бекор", color = SulukColors.Muted) }
-            },
+            dismissButton = { TextButton(onClick = { confirmClose = false }) { Text("Бекор", color = SulukColors.Muted) } },
             containerColor = SulukColors.Emerald,
         )
     }

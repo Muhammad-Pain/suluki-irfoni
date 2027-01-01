@@ -68,6 +68,10 @@ data class ExtraSettings(
     val livingDay: Long = 0,
     val livingToday: Int = 0,
     val livingTotal: Int = 0,
+    /** What a counted bead leaves in the sky (a BeadEffect name). */
+    val livingEffect: String = "SITORA",
+    /** The garden of zikr: one letter (Plant.code) for every finished round, in order. */
+    val garden: String = "",
 )
 
 class ExtraStore(context: Context) {
@@ -121,6 +125,9 @@ class ExtraStore(context: Context) {
         livingDay = prefs.getLong("lv_day", 0),
         livingToday = prefs.getInt("lv_today", 0),
         livingTotal = prefs.getInt("lv_total", 0),
+        livingEffect = prefs.getString("lv_effect", "SITORA") ?: "SITORA",
+        // rounds that were counted before there was a garden: a rose for every hundred beads
+        garden = prefs.getString("garden", null) ?: "g".repeat((prefs.getInt("lv_total", 0) / 100).coerceAtMost(40)),
     )
 
     fun update(block: (ExtraSettings) -> ExtraSettings) {
@@ -170,6 +177,8 @@ class ExtraStore(context: Context) {
             .putLong("lv_day", n.livingDay)
             .putInt("lv_today", n.livingToday)
             .putInt("lv_total", n.livingTotal)
+            .putString("lv_effect", n.livingEffect)
+            .putString("garden", n.garden)
             .apply()
         _state.value = n
     }

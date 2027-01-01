@@ -289,7 +289,7 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
                     Text("«${e.lesson.title}» ба анҷом расид. Худованд қабул фармояд.", color = SulukColors.Ivory)
                     e.next?.let {
                         Spacer(Modifier.height(8.dp))
-                        Text("Сабақи навбатӣ кушода шуд: ${it.number}. ${it.title}", color = SulukColors.Jade)
+                        Text("Сабақи ${it.number} баста мемонад, то муршид онро диҳад. То он вақт ҳамин зикрро такрор кунед.", color = SulukColors.Jade)
                     }
                     e.newRank?.let {
                         Spacer(Modifier.height(8.dp))
@@ -298,18 +298,13 @@ fun TasbihScreen(nav: NavHostController, tariqa: Tariqa?, lesson: Int, mode: Int
                 }
             },
             confirmButton = {
-                val next = e.next
-                if (next != null) {
-                    TextButton(onClick = {
-                        vm.selectLesson(next.number)
-                        completed = null
-                    }) { Text("Ба сабақи навбатӣ", color = SulukColors.Gold) }
-                } else {
-                    TextButton(onClick = { completed = null }) { Text("Алҳамдулиллоҳ", color = SulukColors.Gold) }
-                }
+                TextButton(onClick = { completed = null }) { Text("Алҳамдулиллоҳ", color = SulukColors.Gold) }
             },
             dismissButton = {
-                TextButton(onClick = { completed = null }) { Text("Идомаи зикр", color = SulukColors.Muted) }
+                if (e.next != null) TextButton(onClick = {
+                    completed = null
+                    nav.navigate(tj.suluki.irfoni.presentation.navigation.Routes.MURSHID)
+                }) { Text("Муршид ва сабақ", color = SulukColors.Muted) }
             },
             containerColor = SulukColors.Emerald,
         )

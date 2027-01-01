@@ -58,9 +58,10 @@ class CalmMusic(private val context: Context, private val scope: CoroutineScope)
         }
         .build()
 
-    fun play(track: Track) {
+    /** [takeFocus] is false when the music only lies under another sound of this app. */
+    fun play(track: Track, takeFocus: Boolean = true) {
         if (_playing.value == track.id) return
-        runCatching { audio?.requestAudioFocus(focus) }
+        if (takeFocus) runCatching { audio?.requestAudioFocus(focus) }
         held = false
         voices.forEach { it.goal = 0f; it.fade = 1.6f; it.followed = true }
         _playing.value = track.id

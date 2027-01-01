@@ -1,5 +1,31 @@
 package tj.suluki.irfoni.presentation.stories
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import tj.suluki.irfoni.data.stories.StoryListen
+import tj.suluki.irfoni.presentation.components.sulukChipColors
+import tj.suluki.irfoni.util.StoryPlay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,11 +50,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material3.Icon
@@ -99,7 +123,7 @@ fun StoriesHomeScreen(nav: NavHostController) {
         ) {
             item {
                 Text(
-                    "${book.stories.size} қисса ба забони тоҷикӣ — аз «Сират», Бухорӣ ва Муслим, «Тазкират-ул-авлиё», «Рашаҳот» ва «Нафаҳот-ул-унс». Ҳар қисса ибрат ва манбаъ дорад ва онро мисли китоби овозӣ гӯш кардан мумкин аст.",
+                    "${book.stories.size} қисса ба забони тоҷикӣ — аз «Сират», Бухорӣ ва Муслим, «Тазкират-ул-авлиё», «Рашаҳот» ва «Нафаҳот-ул-унс». Ҳар қисса ибрат ва манбаъ дорад. Ҳамаашро бо овоз гӯш кардан мумкин аст: ба тоҷикӣ ё ба русӣ.",
                     style = MaterialTheme.typography.bodySmall,
                     color = SulukColors.Muted,
                 )
@@ -177,7 +201,7 @@ fun StoryListScreen(nav: NavHostController, collection: String) {
                 item {
                     ListenPill(Icons.AutoMirrored.Filled.PlaylistPlay, "Ҳамаро пай дар пай гӯш кардан", active = false) {
                         val first = all.firstOrNull { it.id !in read } ?: all.first()
-                        c.stories.chain = true
+                        c.stories.setListen(c.stories.listen.value.copy(chain = true))
                         nav.navigate(Routes.story(first.id, auto = true))
                     }
                 }
@@ -211,55 +235,66 @@ private fun StoryRow(s: Story, isRead: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** One story: text, lesson, source, read aloud — and, when [auto], it starts reading and goes on to the next one. */
+private val Speeds = listOf(0.8f, 0.9f, 1f, 1.15f, 1.3f)
+private val Sleeps = listOf(0, 10, 20, 30, 45)
+
+private fun clockOf(ms: Int): String = "${ms / 60000}:${((ms / 1000) % 60).toString().padStart(2, '0')}"
+
+/** One story with its recording, in Tajik or Russian. The part that is being read is lit; a touch on a part jumps to it. */
 @Composable
 fun StoryScreen(nav: NavHostController, id: String, auto: Boolean) {
     val c = LocalAppContainer.current
     val book = rememberBook()
-    val story = book?.story(id)
-    val speaking by c.reader.speaking.collectAsStateWithLifecycle()
-    val voice by c.reader.voice.collectAsStateWithLifecycle()
+    var shown by rememberSaveable(id) { mutableStateOf(id) }
+    val story = book?.story(shown)
+    val play by c.storyPlayer.state.collectAsStateWithLifecycle()
+    val listen by c.stories.listen.collectAsStateWithLifecycle()
     val font by c.stories.font.collectAsStateWithLifecycle()
-    val sid = "story_$id"
-    val active = speaking == sid
-    var chain by remember { mutableStateOf(auto && c.stories.chain) }
+    val scroll = rememberScrollState()
+    val loaded = play.id == shown && play.lang == listen.lang
+    val active = loaded && play.playing
 
-    LaunchedEffect(Unit) {
-        // Opened by hand, not by the chain: a chain left on from before must not carry on from here.
-        if (!auto) c.stories.chain = false
+    DisposableEffect(book) {
+        c.storyPlayer.next = { cur -> if (c.stories.listen.value.chain) book?.neighbours(cur)?.second?.id else null }
+        onDispose { c.storyPlayer.next = { null } }
     }
-    LaunchedEffect(story) {
+    DisposableEffect(Unit) {
+        c.storyPlayer.setSpeed(c.stories.listen.value.speed)
+        onDispose {
+            c.storyPlayer.stop()
+            c.music.stop()
+        }
+    }
+    LaunchedEffect(story?.id) {
         if (story == null) return@LaunchedEffect
         c.stories.markRead(story.id)
-        if (auto && c.stories.chain) {
-            // The screen change stops any reading; start after it.
+        scroll.scrollTo(0)
+        // The screen change stops other sounds; start after it.
+        if (auto && shown == id && c.storyPlayer.state.value.id == null) {
             delay(450)
-            c.reader.speak(story.spoken, sid)
+            c.storyPlayer.play(story.id, c.stories.listen.value.lang)
         }
     }
-    LaunchedEffect(story) {
-        if (story == null) return@LaunchedEffect
-        c.reader.finished.collect { done ->
-            if (done == sid && c.stories.chain) {
-                val next = book?.neighbours(story.id)?.second
-                if (next != null) {
-                    delay(900)
-                    nav.navigate(Routes.story(next.id, auto = true)) {
-                        popUpTo("story/{id}?auto={auto}") { inclusive = true }
-                    }
-                } else {
-                    c.stories.chain = false
-                    chain = false
-                }
-            }
+    // the player has gone on to the next story by itself
+    LaunchedEffect(play.id) { play.id?.let { if (it != shown && play.playing) shown = it } }
+    LaunchedEffect(active, listen.ney) {
+        if (active && listen.ney) {
+            c.music.volume = 0.16f
+            c.mySounds.find("sahro")?.let { c.music.play(it, takeFocus = false) }
+        } else {
+            c.music.stop()
         }
+    }
+
+    fun open(to: String) {
+        val was = c.storyPlayer.state.value.playing
+        c.storyPlayer.stop()
+        shown = to
+        if (was) c.storyPlayer.play(to, listen.lang)
     }
 
     Column(Modifier.fillMaxSize()) {
-        SulukTopBar(story?.group ?: "Қисса", onBack = {
-            c.stories.chain = false
-            nav.popBackStack()
-        }, actions = {
+        SulukTopBar(story?.group ?: "Қисса", onBack = { nav.popBackStack() }, actions = {
             if (story != null) FavoriteStar("story_${story.id}", "story", story.title)
         })
         if (story == null) {
@@ -267,77 +302,181 @@ fun StoryScreen(nav: NavHostController, id: String, auto: Boolean) {
             return@Column
         }
         val (prev, next) = remember(book, story.id) { book?.neighbours(story.id) ?: (null to null) }
+        val ru = if (listen.lang == "ru") book?.russian?.get(story.id) else null
+        val title = ru?.title ?: story.title
+        val paragraphs = ru?.body?.split('\n') ?: story.paragraphs
+        val lesson = ru?.lesson ?: story.lesson
+        val times = book?.times?.get(listen.lang)?.get(story.id).orEmpty()
+        val part = if (!loaded || times.size < 2 || (!play.playing && play.position == 0)) -1 else times.dropLast(1).indexOfLast { it * 1000f <= play.position + 150 }
+
+        fun toPart(i: Int) {
+            val at = times.getOrNull(i) ?: return
+            val ms = (at * 1000).toInt()
+            if (loaded) {
+                c.storyPlayer.seek(ms)
+                if (!play.playing) c.storyPlayer.resume()
+            } else {
+                c.storyPlayer.play(story.id, listen.lang, ms)
+            }
+        }
+
         Column(
             Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .weight(1f)
+                .verticalScroll(scroll)
                 .padding(horizontal = 16.dp),
         ) {
-            Text(story.title, style = MaterialTheme.typography.headlineSmall, color = SulukColors.GoldLight, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ListenPill(
-                    if (active) Icons.Filled.Stop else Icons.Filled.Headphones,
-                    if (active) "Қатъ" else "Гӯш кардан",
-                    active = active,
-                ) {
-                    if (active) {
-                        c.stories.chain = false
-                        chain = false
-                        c.reader.stop()
-                    } else {
-                        c.reader.speak(story.spoken, sid)
-                    }
+                listOf("tj" to "Тоҷикӣ", "ru" to "Русский").forEach { (code, name) ->
+                    FilterChip(listen.lang == code, {
+                        if (listen.lang != code) {
+                            val was = play.playing
+                            c.storyPlayer.stop()
+                            c.stories.setListen(listen.copy(lang = code))
+                            if (was) c.storyPlayer.play(story.id, code)
+                        }
+                    }, { Text(name) }, colors = sulukChipColors())
                 }
-                ListenPill(Icons.AutoMirrored.Filled.PlaylistPlay, if (chain) "Пай дар пай: фаъол" else "Пай дар пай", active = chain) {
-                    chain = !chain
-                    c.stories.chain = chain
-                    if (chain && !active) c.reader.speak(story.spoken, sid)
-                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { c.stories.setFont(font - 0.1f) }) { Icon(Icons.Filled.TextDecrease, contentDescription = "Ҳарфи хурдтар", tint = SulukColors.Gold) }
+                IconButton(onClick = { c.stories.setFont(font + 0.1f) }) { Icon(Icons.Filled.TextIncrease, contentDescription = "Ҳарфи калонтар", tint = SulukColors.Gold) }
             }
-            if (active && voice == "ru") {
-                Text(
-                    "Дар телефон овози тоҷикӣ нест — бо овози русӣ хонда мешавад; талаффуз комил нест.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SulukColors.Muted,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                Text("Андозаи ҳарф", style = MaterialTheme.typography.labelSmall, color = SulukColors.Muted)
-                IconButton(onClick = { c.stories.setFont(font - 0.1f) }) { Icon(Icons.Filled.TextDecrease, contentDescription = "Хурдтар", tint = SulukColors.Gold) }
-                IconButton(onClick = { c.stories.setFont(font + 0.1f) }) { Icon(Icons.Filled.TextIncrease, contentDescription = "Калонтар", tint = SulukColors.Gold) }
+            Part(part == 0, { toPart(0) }) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, color = SulukColors.GoldLight, fontWeight = FontWeight.SemiBold)
             }
             val bodyStyle = MaterialTheme.typography.bodyLarge.let { it.copy(fontSize = it.fontSize * font, lineHeight = (26 * font).sp) }
-            story.body.split('\n').forEach { para ->
-                Text(para, style = bodyStyle, color = SulukColors.Ivory)
-                Spacer(Modifier.height(10.dp))
+            paragraphs.forEachIndexed { i, para ->
+                Part(part == i + 1, { toPart(i + 1) }) { Text(para, style = bodyStyle, color = SulukColors.Ivory) }
             }
-            GoldCard(highlight = true, padding = 14.dp) {
-                Text("Ибрат", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold)
-                Text(story.lesson, style = bodyStyle, color = SulukColors.GoldLight)
+            Spacer(Modifier.height(8.dp))
+            Part(part == paragraphs.size + 1, { toPart(paragraphs.size + 1) }) {
+                GoldCard(highlight = true, padding = 14.dp) {
+                    Text(if (ru != null) "Урок" else "Ибрат", style = MaterialTheme.typography.labelLarge, color = SulukColors.Gold)
+                    Text(lesson, style = bodyStyle, color = SulukColors.GoldLight)
+                }
             }
             Spacer(Modifier.height(10.dp))
             Text("Манбаъ: ${story.source}", style = MaterialTheme.typography.bodySmall, color = SulukColors.Muted)
+            Text(
+                "Овозро барномаи овозсоз хондааст, на одам. Агар калимае нодуруст садо диҳад, ба матн такя кунед.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SulukColors.Muted,
+            )
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (prev != null) {
-                    OutlinedButton(onClick = { nav.navigate(Routes.story(prev.id)) { popUpTo("story/{id}?auto={auto}") { inclusive = true } } }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { open(prev.id) }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = SulukColors.Gold)
-                        Text(prev.title, color = SulukColors.GoldLight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (listen.lang == "ru") book?.russian?.get(prev.id)?.title ?: prev.title else prev.title, color = SulukColors.GoldLight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
                 if (next != null) {
-                    OutlinedButton(onClick = { nav.navigate(Routes.story(next.id)) { popUpTo("story/{id}?auto={auto}") { inclusive = true } } }, modifier = Modifier.weight(1f)) {
-                        Text(next.title, color = SulukColors.GoldLight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    OutlinedButton(onClick = { open(next.id) }, modifier = Modifier.weight(1f)) {
+                        Text(if (listen.lang == "ru") book?.russian?.get(next.id)?.title ?: next.title else next.title, color = SulukColors.GoldLight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = SulukColors.Gold)
                     }
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(20.dp))
+        }
+        PlayerBar(
+            play = play, loaded = loaded, listen = listen,
+            length = if (loaded && play.duration > 0) play.duration else ((times.lastOrNull() ?: 0f) * 1000).toInt(),
+            onToggle = {
+                when {
+                    active -> c.storyPlayer.pause()
+                    loaded && !play.failed && play.position < play.duration - 300 -> c.storyPlayer.resume()
+                    else -> c.storyPlayer.play(story.id, listen.lang)
+                }
+            },
+            onSeek = { if (loaded) c.storyPlayer.seek(it) else c.storyPlayer.play(story.id, listen.lang, it) },
+            onListen = {
+                c.stories.setListen(it)
+                c.storyPlayer.setSpeed(it.speed)
+            },
+            onSleep = { c.storyPlayer.setSleep(it) },
+        )
+    }
+}
+
+/** A piece of the text. While it is being read it has a golden edge and comes into view. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Part(on: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val view = remember { BringIntoViewRequester() }
+    val light by animateFloatAsState(if (on) 1f else 0f, tween(450), label = "part")
+    LaunchedEffect(on) { if (on) view.bringIntoView() }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(view)
+            .clip(RoundedCornerShape(12.dp))
+            .background(SulukColors.Gold.copy(alpha = 0.11f * light))
+            .clickable(onClick = onClick)
+            .drawBehind { drawRect(SulukColors.Gold.copy(alpha = 0.9f * light), size = Size(3.dp.toPx(), size.height)) }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) { content() }
+}
+
+/** The player stands at the bottom: time line, play, ten seconds back and on, speed, sleep timer, ney, next story. */
+@Composable
+private fun PlayerBar(
+    play: StoryPlay, loaded: Boolean, listen: StoryListen, length: Int,
+    onToggle: () -> Unit, onSeek: (Int) -> Unit, onListen: (StoryListen) -> Unit, onSleep: (Int) -> Unit,
+) {
+    var drag by remember { mutableFloatStateOf(-1f) }
+    val at = if (loaded) play.position else 0
+    val colors = sulukChipColors()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .background(SulukColors.Emerald)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(clockOf(if (drag >= 0f) (drag * length).toInt() else at), style = MaterialTheme.typography.labelMedium, color = SulukColors.Muted)
+            Slider(
+                value = if (drag >= 0f) drag else if (length > 0) (at / length.toFloat()).coerceIn(0f, 1f) else 0f,
+                onValueChange = { drag = it },
+                onValueChangeFinished = {
+                    if (drag >= 0f) onSeek((drag * length).toInt())
+                    drag = -1f
+                },
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(32.dp),
+                colors = SliderDefaults.colors(thumbColor = SulukColors.GoldLight, activeTrackColor = SulukColors.Gold, inactiveTrackColor = Color.White.copy(alpha = 0.14f)),
+            )
+            Text(clockOf(length), style = MaterialTheme.typography.labelMedium, color = SulukColors.Muted)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            IconButton(onClick = { onSeek((at - 10_000).coerceAtLeast(0)) }) { Icon(Icons.Filled.Replay10, contentDescription = "10 сония ақиб", tint = SulukColors.GoldLight) }
+            Spacer(Modifier.width(18.dp))
+            FilledIconButton(
+                onClick = onToggle,
+                modifier = Modifier.size(58.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = SulukColors.Gold, contentColor = SulukColors.EmeraldNight),
+            ) {
+                Icon(if (loaded && play.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (loaded && play.playing) "Таваққуф" else "Гӯш кардан", modifier = Modifier.size(34.dp))
+            }
+            Spacer(Modifier.width(18.dp))
+            IconButton(onClick = { onSeek((at + 10_000).coerceAtMost(length)) }) { Icon(Icons.Filled.Forward10, contentDescription = "10 сония пеш", tint = SulukColors.GoldLight) }
+        }
+        if (loaded && play.failed) Text("Ин сабт кушода нашуд.", style = MaterialTheme.typography.bodySmall, color = SulukColors.Ruby)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilterChip(listen.chain, { onListen(listen.copy(chain = !listen.chain)) }, { Text("Пай дар пай") }, colors = colors)
+            FilterChip(listen.ney, { onListen(listen.copy(ney = !listen.ney)) }, { Text("Най дар замина") }, colors = colors)
+            FilterChip(listen.speed != 1f, {
+                val i = Speeds.indexOfFirst { kotlin.math.abs(it - listen.speed) < 0.01f }
+                onListen(listen.copy(speed = Speeds[(i + 1).mod(Speeds.size)]))
+            }, { Text("Суръат ${listen.speed.toString().removeSuffix(".0").replace('.', ',')}×") }, colors = colors)
+            FilterChip(play.sleep > 0, {
+                val i = Sleeps.indexOfFirst { it >= play.sleep }.coerceAtLeast(0)
+                onSleep(Sleeps[(i + 1) % Sleeps.size])
+            }, { Text(if (play.sleep > 0) "Хоб баъди ${play.sleep} дақ." else "Таймери хоб") }, colors = colors)
         }
     }
 }

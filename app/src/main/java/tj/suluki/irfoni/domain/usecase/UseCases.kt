@@ -9,7 +9,7 @@ import tj.suluki.irfoni.domain.repository.ContentRepository
 import tj.suluki.irfoni.domain.repository.ProgressRepository
 import tj.suluki.irfoni.domain.repository.ZikrResult
 
-/** Counts one (or more) zikr for a lesson; unlocks the next lesson when the target is reached. */
+/** Counts one (or more) zikr for a lesson; a lesson is finished when its target is reached. The next one is opened by hand. */
 class RecordZikrUseCase(private val progress: ProgressRepository) {
     suspend operator fun invoke(tariqa: Tariqa, lessonNumber: Int, delta: Int = 1): ZikrResult =
         progress.addZikr(tariqa, lessonNumber, delta)

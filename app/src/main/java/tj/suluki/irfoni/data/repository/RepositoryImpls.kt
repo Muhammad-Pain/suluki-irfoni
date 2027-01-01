@@ -109,16 +109,8 @@ class ProgressRepositoryImpl(private val db: AppDatabase) : ProgressRepository {
             val justCompleted = !current.completed && nowCompleted
             dao.upsert(LessonProgressEntity(tariqa.name, lessonNumber, newCount, nowCompleted, true, now))
 
-            var next: Lesson? = null
-            if (justCompleted) {
-                next = lessons.firstOrNull { it.number == lessonNumber + 1 }
-                next?.let { n ->
-                    val ns = before.states.first { it.lesson.number == n.number }
-                    if (!ns.unlocked) {
-                        dao.upsert(LessonProgressEntity(tariqa.name, n.number, ns.count, ns.completed, true, now))
-                    }
-                }
-            }
+            // The next lesson stays closed: it opens only when the murid says that the murshid has given it ([unlockUpTo]).
+            val next = if (justCompleted) lessons.firstOrNull { it.number == lessonNumber + 1 } else null
 
             if (delta != 0) {
                 val day = DateUtil.today()
@@ -144,6 +136,34 @@ class ProgressRepositoryImpl(private val db: AppDatabase) : ProgressRepository {
                 }
             }
         }
+    }
+
+    override suspend fun closeFrom(tariqa: Tariqa, lessonNumber: Int) {
+        if (lessonNumber <= 1) return
+        db.withTransaction {
+            val now = System.currentTimeMillis()
+            build(tariqa, dao.getAll(tariqa.name)).states
+                .filter { it.lesson.number >= lessonNumber && it.unlocked }
+                .forEach { dao.upsert(LessonProgressEntity(tariqa.name, it.lesson.number, it.count, false, false, now)) }
+        }
+    }
+
+    override suspend fun closeOpenedByItself(): Map<Tariqa, Int> = db.withTransaction {
+        val closed = LinkedHashMap<Tariqa, Int>()
+        Tariqa.entries.forEach { t ->
+            val rows = dao.getAll(t.name).associateBy { it.lessonNumber }
+            val open = build(t, rows.values.toList()).states.lastOrNull { it.unlocked && !it.completed } ?: return@forEach
+            val n = open.lesson.number
+            val row = rows[n] ?: return@forEach
+            val before = rows[n - 1] ?: return@forEach
+            // «Иҷозати муршид дорам» wrote several lessons at the same moment; such a lesson was opened on purpose and stays open
+            val onPurpose = rows[n - 2]?.updatedAt == before.updatedAt && row.updatedAt == before.updatedAt
+            if (before.completed && !onPurpose) {
+                dao.upsert(row.copy(unlocked = false))
+                closed[t] = n
+            }
+        }
+        closed
     }
 
     override suspend fun resetTariqa(tariqa: Tariqa) {

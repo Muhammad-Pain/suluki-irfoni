@@ -124,6 +124,8 @@ object Routes {
     const val LIVING = "living"
     fun living(zikr: String = "") = "living?z=$zikr"
     const val GUIDES = "guides"
+    const val GARDEN = "garden"
+    const val MURSHID = "murshid"
     fun guide(id: String) = "guide/$id"
     const val SOUNDS = "sounds"
     fun vocabSession(mode: Int) = "vocab_session/$mode"
@@ -163,7 +165,7 @@ fun SulukNavHost() {
     val tabRoute = currentRoute.substringBefore("?")
     val showBottom = Tabs.any { it.route == tabRoute }
     // these pictures fill the whole screen, also behind the navigation bar
-    val wholeScreen = tabRoute == Routes.LIVING || tabRoute.startsWith("guide/")
+    val wholeScreen = tabRoute == Routes.LIVING || tabRoute == Routes.GARDEN || tabRoute.startsWith("guide/")
     val container = LocalAppContainer.current
     // Pronunciation audio belongs to the screen that started it: stop it when the screen changes.
     LaunchedEffect(backStack?.id) {
@@ -308,6 +310,8 @@ fun SulukNavHost() {
                 composable("living?z={z}", arguments = listOf(navArgument("z") { type = NavType.StringType; defaultValue = "" })) { e ->
                     tj.suluki.irfoni.presentation.living.LivingTasbihScreen(nav, e.arguments?.getString("z") ?: "")
                 }
+                composable(Routes.GARDEN) { tj.suluki.irfoni.presentation.living.GardenScreen(nav) }
+                composable(Routes.MURSHID) { tj.suluki.irfoni.presentation.murshid.MurshidScreen(nav) }
                 composable(Routes.GUIDES) { tj.suluki.irfoni.presentation.living.MuraqabaGuidesScreen(nav) }
                 composable("guide/{id}") { e -> tj.suluki.irfoni.presentation.living.GuidedMuraqabaScreen(nav, e.arguments?.getString("id") ?: "") }
                 composable(Routes.SOUNDS) { tj.suluki.irfoni.presentation.living.SoundsScreen(nav) }
