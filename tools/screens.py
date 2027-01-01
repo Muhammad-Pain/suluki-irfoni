@@ -228,11 +228,12 @@ def fresh():
     def texts():
         return [t or d for t, d, _ in nodes()]
 
-    def find(text, most=12):
+    def find(text, most=16):
         for _ in range(most):
-            if any(text in (t, d) for t, d, _ in nodes()):
-                return tap(text, 6)
-            swipe(0.75, 0.4, 2)
+            if any(text in (t, d) and b[3] < 0.9 * H for t, d, b in nodes()) and tap(text, 6):
+                return True
+            adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.8)), str(W // 2), str(int(H * 0.3)), "1500")
+            time.sleep(2.5)
         say("NOT FOUND after scrolling", text, texts()[:40])
         return False
 
@@ -293,7 +294,7 @@ def fresh():
     adb("shell", "am", "force-stop", PKG)
     sql("update lesson_progress set unlocked=1, count=99999999 where lessonNumber=26;")
     home()
-    if find("Идомаи зикр"):
+    if find("Муршид ва сабақ") and tap("Идомаи зикр", 8):
         xy(0.5, 0.45, 4)
         say("after the last bead", texts()[:30])
         say("rows:", sql("select * from lesson_progress where lessonNumber>24;"))
