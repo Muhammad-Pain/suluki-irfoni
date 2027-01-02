@@ -22,6 +22,7 @@ def prep(t):
     t=t.replace('тақр. ','тақрибан ').replace('ниг. ','нигаред ба ').replace('Ниг. ','Нигаред ба ')
     t=re.sub(r'\((тақрибан )?(\d{3,4})[–-](\d{3,4})\)',lambda m:f'({m[1] or ""}солҳои {m[2]}–{m[3]})',t)
     t=re.sub(r'\((\d{4})\)',r'(соли \1)',t)
+    t=re.sub(r'(ҳадиси) (\d+)-и\b',lambda m:m[1]+' '+ordn(int(m[2]))+'и',t)
     t=re.sub(r'(\d+)-(ум\w*)',lambda m:ordn(int(m[1]))[:-2]+m[2],t)
     o=[]
     for l in t.split('\n'):
