@@ -76,6 +76,7 @@ fun SettingsScreen(nav: NavHostController) {
     val vm: SettingsViewModel = viewModel { SettingsViewModel(container) }
     val s by vm.settings.collectAsStateWithLifecycle()
     var resetTarget by remember { mutableStateOf<Tariqa?>(null) }
+    var hiding by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         SulukTopBar("Танзимот", onBack = { nav.popBackStack() })
@@ -150,6 +151,17 @@ fun SettingsScreen(nav: NavHostController) {
 
             BackupSection()
 
+            SectionTitle("Дари пинҳонӣ")
+            GoldCard {
+                Text(
+                    "Барнома боз танҳо «Тасбеҳи зинда»-ро нишон медиҳад. Зикрҳо ва сабақҳо гум намешаванд. " +
+                        "Барои кушодан ситораи кунҷи болоро 21 бор пахш кунед ва ID-и телефонро нависед.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SulukColors.Muted,
+                )
+                TextButton(onClick = { hiding = true }) { Text("Пинҳон кардани «Сулуки Ирфонӣ»", color = SulukColors.Gold) }
+            }
+
             SectionTitle("Дар бораи барнома")
             GoldCard {
                 Text("Сулуки Ирфонӣ · нусхаи ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = SulukColors.GoldLight)
@@ -162,6 +174,22 @@ fun SettingsScreen(nav: NavHostController) {
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    if (hiding) {
+        AlertDialog(
+            onDismissRequest = { hiding = false },
+            title = { Text("«Сулуки Ирфонӣ» пинҳон шавад?") },
+            text = { Text("Барои боз кушодан ситораи кунҷи болоро 21 бор пахш кунед.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    hiding = false
+                    container.gate.hide()
+                }) { Text("Пинҳон", color = SulukColors.Gold) }
+            },
+            dismissButton = { TextButton(onClick = { hiding = false }) { Text("Бекор") } },
+            containerColor = SulukColors.Emerald,
+        )
     }
 
     resetTarget?.let { t ->

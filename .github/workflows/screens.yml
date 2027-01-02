@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: all, lessons, living, new or voice
+        description: all, lessons, living, new, voice or gate
         default: all
       gpu:
         description: how the emulator draws

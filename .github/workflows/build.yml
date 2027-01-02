@@ -106,7 +106,7 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk "out/Suluki-Irfoni-v1.0.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/*.apk "out/Tasbehi-Zinda-v1.0.${{ github.run_number }}.apk"
           ls -la out
 
       - name: Upload artifact

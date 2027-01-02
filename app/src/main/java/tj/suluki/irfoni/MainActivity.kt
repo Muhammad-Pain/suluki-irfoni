@@ -5,7 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tj.suluki.irfoni.presentation.living.GateScreen
 import tj.suluki.irfoni.presentation.navigation.LocalAppContainer
 import tj.suluki.irfoni.presentation.navigation.SulukNavHost
 import tj.suluki.irfoni.presentation.theme.SulukTheme
@@ -21,7 +26,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
                 SulukTheme {
-                    SulukNavHost()
+                    val open by container.gate.open.collectAsStateWithLifecycle()
+                    Crossfade(open, animationSpec = tween(700), label = "gate") { if (it) SulukNavHost() else GateScreen() }
                 }
             }
         }

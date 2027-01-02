@@ -1,4 +1,4 @@
-"""Walks through the app on an emulator and takes pictures: python3 tools/screens.py <apk> <out dir> [all|lessons|living|new]."""
+"""Walks through the app on an emulator and takes pictures: python3 tools/screens.py <apk> <out dir> [all|lessons|living|new|voice|gate]."""
 import os
 import re
 import subprocess
@@ -92,6 +92,38 @@ say("size", W, H, adb("install", "-r", "-g", APK).strip())
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 time.sleep(9)
+
+
+def star(times=21):
+    """Touches the small star in the corner of the lonely tasbih."""
+    hit = [b for _, d, b in nodes() if d == "Ситора"]
+    if not hit:
+        return False
+    x, y = (hit[0][0] + hit[0][2]) // 2, (hit[0][1] + hit[0][3]) // 2
+    adb("shell", f"for i in $(seq 1 {times}); do input tap {x} {y}; done", timeout=180)
+    time.sleep(4)
+    return True
+
+
+def register(wrong=False):
+    """Writes the ID that the phone shows (or another one) and saves it."""
+    found = [t for t, _, _ in nodes() if re.fullmatch(r"\d{4} \d{4}", t)]
+    if not found:
+        say("NO ID", [t or d for t, d, _ in nodes()][:20])
+        return False
+    number = found[0].replace(" ", "")
+    if wrong:
+        number = str((int(number) + 1) % 100000000).zfill(8)
+    tap("ID-ро ин ҷо нависед", 3)
+    adb("shell", "input", "text", number)
+    time.sleep(2)
+    return tap("Сабт", 8)
+
+
+if WHAT != "gate":
+    time.sleep(10)
+    if star():
+        say("door", register())
 
 
 def living():
@@ -366,6 +398,55 @@ def voice():
             say(texts()[:14])
 
 
+def gate():
+    """Only the tasbih at first; 21 touches of the star and the ID of the phone open the rest."""
+    def texts():
+        return [(t or d)[:70] for t, d, _ in nodes()]
+
+    def start():
+        adb("shell", "am", "force-stop", PKG)
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        time.sleep(18)
+
+    time.sleep(12)
+    say("label", re.findall(r"application-label[^\n]*", adb("shell", "dumpsys", "package", PKG))[:2])
+    say("first start", texts())
+    xy(0.5, 0.72, 2)
+    say("a bead", texts()[:3])
+    star(20)
+    say("after 20 touches", texts()[:6])
+    time.sleep(6)
+    star(21)
+    say("after 21 touches", texts())
+    shot("gate")
+    say("wrong ID", register(wrong=True), texts())
+    tap("Бекор", 3)
+    start()
+    say("still closed", texts()[:5])
+    star(21)
+    say("right ID", register(), texts()[:12])
+    start()
+    say("next start", texts()[:12])
+    tap("Дигар", 6)
+    for _ in range(6):
+        if any("Танзимот" in (t, d) for t, d, _ in nodes()):
+            break
+        swipe(0.75, 0.35, 2)
+    tap("Танзимот", 6)
+    for _ in range(25):
+        if any(t.startswith("Пинҳон кардани") and b[3] < 0.95 * H for t, _, b in nodes()):
+            break
+        swipe(0.8, 0.3, 2)
+    tap("Пинҳон кардани «Сулуки Ирфонӣ»", 4)
+    say("ask", texts())
+    tap("Пинҳон", 8)
+    say("hidden again", texts()[:8])
+    start()
+    say("start after hiding", texts()[:8])
+
+
+if WHAT == "gate":
+    gate()
 if WHAT == "voice":
     voice()
 if WHAT == "new":

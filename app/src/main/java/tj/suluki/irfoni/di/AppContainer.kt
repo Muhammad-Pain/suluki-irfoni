@@ -81,6 +81,9 @@ class AppContainer(context: Context) {
     // lessons are given by the murshid: dates, questions
     val murshid = tj.suluki.irfoni.data.extra.MurshidStore(context.applicationContext)
 
+    // until the phone is registered only the living tasbih is shown
+    val gate = tj.suluki.irfoni.data.extra.GateStore(context.applicationContext)
+
     // calm music, and the sounds that the user has added himself
     val music = CalmMusic(context.applicationContext, appScope)
     val mySounds = MySounds(context.applicationContext, appScope) { ticks ->

@@ -72,6 +72,12 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -121,9 +127,12 @@ internal fun sceneTrack(c: AppContainer, scene: LivingScene): Track? = when (sce
 
 internal val SoftShadow = Shadow(Color(0xB0000000), Offset(0f, 2f), 10f)
 
-/** «Тасбеҳи зинда»: one touch — one bead. The string slides over a living landscape, the number stands in a golden ring. */
+/**
+ * «Тасбеҳи зинда»: one touch — one bead. The string slides over a living landscape, the number stands in a golden ring.
+ * Without [nav] it stands alone: nothing leads to other screens, and a small star in the corner calls [onSecret] after [SECRET_TAPS] touches.
+ */
 @Composable
-fun LivingTasbihScreen(nav: NavHostController, startId: String) {
+fun LivingTasbihScreen(nav: NavHostController?, startId: String, onSecret: () -> Unit = {}) {
     val c = LocalAppContainer.current
     remember(startId) {
         val p = c.contentRepository.prayer(startId)
@@ -214,6 +223,17 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
         count -= 1
         c.extra.update { it.copy(livingCount = count, livingToday = (it.livingToday - 1).coerceAtLeast(0), livingTotal = (it.livingTotal - 1).coerceAtLeast(0)) }
         scope.launch { pos.animateTo((lap * round.size + count).toFloat(), tween(320, easing = FastOutSlowInEasing)) }
+    }
+
+    fun end() {
+        if (nav != null) {
+            nav.popBackStack()
+        } else if (finished) {
+            finished = false
+            lap += 1
+            count = 0
+            trail.clear()
+        }
     }
 
     val step by rememberUpdatedState { bead() }
@@ -351,13 +371,13 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
                 .alpha(chrome),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Бозгашт", scene) { nav.popBackStack() }
+            if (nav != null) GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Бозгашт", scene) { nav.popBackStack() } else SecretStar({ touchedAt++ }, onSecret)
             Spacer(Modifier.weight(1f))
             GlassIcon(if (musicOn != null) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, "Оҳанг", scene) {
                 touchedAt++
                 c.extra.update { it.copy(livingMusic = if (musicOn != null) "" else "auto") }
             }
-            GlassIcon(Icons.Filled.LocalFlorist, "Боғи зикр", scene) { nav.navigate(Routes.GARDEN) }
+            if (nav != null) GlassIcon(Icons.Filled.LocalFlorist, "Боғи зикр", scene) { nav.navigate(Routes.GARDEN) }
             GlassIcon(Icons.Filled.AutoAwesome, "Аниматсияи дигар", scene) {
                 touchedAt++
                 val all = BeadEffect.entries
@@ -413,7 +433,7 @@ fun LivingTasbihScreen(nav: NavHostController, startId: String) {
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             val word = ClosingWords[(extra.livingTotal / target.coerceAtLeast(1)) % ClosingWords.size]
-            ClosingCard(word.arabic, word.text, word.source, scene, Modifier.padding(top = high * 0.085f), onMore = { step() }, onGarden = { nav.navigate(Routes.GARDEN) }, onEnd = { nav.popBackStack() })
+            ClosingCard(word.arabic, word.text, word.source, scene, Modifier.padding(top = high * 0.085f), onMore = { step() }, onGarden = nav?.let { n -> { n.navigate(Routes.GARDEN) } }, onEnd = { end() })
         }
     }
     if (sheet) LivingSheet(onDismiss = { sheet = false })
@@ -433,6 +453,46 @@ internal fun GlassIcon(icon: ImageVector, label: String, scene: LivingScene, siz
             .background(Color(scene.glass).copy(alpha = 0.42f))
             .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
     ) { Icon(icon, contentDescription = label, tint = Color(0xFFF3E6C4)) }
+}
+
+/** Touches of the star that open the hidden door, and the pause after which they are counted from the beginning. */
+private const val SECRET_TAPS = 21
+private const val SECRET_PAUSE = 4000L
+
+/** A small eight-pointed star. It only grows a little brighter with every touch, so nobody sees that it is a door. */
+@Composable
+private fun SecretStar(onTouch: () -> Unit, onOpen: () -> Unit) {
+    var taps by remember { mutableIntStateOf(0) }
+    LaunchedEffect(taps) {
+        if (taps > 0) {
+            delay(SECRET_PAUSE)
+            taps = 0
+        }
+    }
+    val light by animateFloatAsState(0.55f + 0.45f * taps / SECRET_TAPS, tween(250), label = "star")
+    Box(
+        Modifier
+            .padding(3.dp)
+            .size(44.dp)
+            .semantics { contentDescription = "Ситора" }
+            .clickable(remember { MutableInteractionSource() }, indication = null) {
+                onTouch()
+                taps += 1
+                if (taps >= SECRET_TAPS) {
+                    taps = 0
+                    onOpen()
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val a = size.minDimension * 0.34f
+            val line = Stroke(1.4.dp.toPx())
+            val gold = Color(0xFFF3CF7E).copy(alpha = light)
+            for (turn in 0..1) rotate(turn * 45f) { drawRect(gold, Offset(center.x - a, center.y - a), Size(a * 2, a * 2), style = line) }
+            drawCircle(gold, 1.6.dp.toPx())
+        }
+    }
 }
 
 private fun glassBrush(glass: Color) = Brush.verticalGradient(listOf(glass.copy(alpha = 0.60f), glass.copy(alpha = 0.40f)))
@@ -467,7 +527,7 @@ private fun ZikrCard(arabic: String, reading: String, meaning: String, scale: Fl
 }
 
 @Composable
-private fun ClosingCard(arabic: String, text: String, source: String, scene: LivingScene, modifier: Modifier, onMore: () -> Unit, onGarden: () -> Unit, onEnd: () -> Unit) {
+private fun ClosingCard(arabic: String, text: String, source: String, scene: LivingScene, modifier: Modifier, onMore: () -> Unit, onGarden: (() -> Unit)?, onEnd: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Column(
         modifier
@@ -487,7 +547,7 @@ private fun ClosingCard(arabic: String, text: String, source: String, scene: Liv
         Text(source, style = MaterialTheme.typography.labelMedium, color = Color(0xFFCDBF9C))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = onMore) { Text("Боз як давр", color = Color(0xFFF3CF7E), style = MaterialTheme.typography.titleMedium) }
-            TextButton(onClick = onGarden) { Text("Ба боғ", color = Color(0xFFBFE8A8), style = MaterialTheme.typography.titleMedium) }
+            if (onGarden != null) TextButton(onClick = onGarden) { Text("Ба боғ", color = Color(0xFFBFE8A8), style = MaterialTheme.typography.titleMedium) }
             TextButton(onClick = onEnd) { Text("Тамом", color = Color(0xFFD8CFB8), style = MaterialTheme.typography.titleMedium) }
         }
     }

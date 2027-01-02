@@ -596,7 +596,7 @@ private fun ReminderCard() {
         }
         if (denied || ((extra.notifyPrayers.isNotEmpty() || extra.notifyFriday) && !PrayerAlarms.canNotify(context))) {
             Text(
-                "Иҷозати огоҳиномаҳо дода нашуд. Дар танзимоти телефон → Барномаҳо → «Сулуки Ирфонӣ» → Огоҳиномаҳоро фаъол кунед.",
+                "Иҷозати огоҳиномаҳо дода нашуд. Дар танзимоти телефон → Барномаҳо → «Тасбеҳи зинда» → Огоҳиномаҳоро фаъол кунед.",
                 style = MaterialTheme.typography.bodySmall,
                 color = SulukColors.Ruby,
             )
