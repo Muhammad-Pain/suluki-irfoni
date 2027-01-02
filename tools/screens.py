@@ -34,6 +34,7 @@ def shot(name):
 
 def nodes():
     for _ in range(3):
+        adb("shell", "rm", "-f", "/sdcard/u.xml")  # a failed dump must not show the old screen
         adb("shell", "uiautomator", "dump", "/sdcard/u.xml")
         x = adb("shell", "cat", "/sdcard/u.xml")
         if "<node" in x:
@@ -105,8 +106,8 @@ def star(times=21):
     return True
 
 
-def register(wrong=False):
-    """Writes the ID that the phone shows (or another one) and saves it."""
+def register(wrong=False, enter=False):
+    """Writes the ID that the phone shows (or another one) and saves it with the button, or with the key of the keyboard."""
     found = [t for t, _, _ in nodes() if re.fullmatch(r"\d{4} \d{4}", t)]
     if not found:
         say("NO ID", [t or d for t, d, _ in nodes()][:20])
@@ -114,13 +115,25 @@ def register(wrong=False):
     number = found[0].replace(" ", "")
     if wrong:
         number = str((int(number) + 1) % 100000000).zfill(8)
-    tap("ID-ро ин ҷо нависед", 3)
+    tap("ID-ро ин ҷо нависед", 4)
     adb("shell", "input", "text", number)
     time.sleep(4)
-    say("typed", number, "keyboard", re.findall(r"mInputShown=\w+", adb("shell", "dumpsys", "input_method"))[:1], [(t or d, b) for t, d, b in nodes()][:8])
-    done = tap("Сабт", 8)
-    say("after saving", [(t or d, b) for t, d, b in nodes()][:8])
-    return done
+    seen = [(t or d, b) for t, d, b in nodes()][:9]
+    say("typed", number, seen or "no list of the screen while the keyboard is open")
+    frames = adb("shell", "dumpsys", "window", "windows")
+    for block in frames.split("Window #")[1:]:
+        name = block.split("\n")[0]
+        if PKG in name or "InputMethod" in name:
+            say("window", name[:90], re.findall(r" frame=\[[^ ]*", block)[:1], re.findall(r"touchable region=[^\n]*", block)[:1])
+    say("keyboard", re.findall(r"type=ime[^\n]*", adb("shell", "dumpsys", "window", "displays"))[:2])
+    if enter:
+        adb("shell", "input", "keyevent", "66")
+        time.sleep(8)
+        return True
+    if not any(t == "Сабт" for t, _ in seen):
+        back(3)  # hides the keyboard
+        say("keyboard hidden", [(t or d, b) for t, d, b in nodes()][:9])
+    return tap("Сабт", 8)
 
 
 if WHAT != "gate":
@@ -430,7 +443,7 @@ def gate():
     start()
     say("still closed", texts()[:5])
     star(21)
-    say("right ID", register(), texts()[:12])
+    say("right ID with the key of the keyboard", register(enter=True), texts()[:12])
     start()
     say("next start", texts()[:12])
     tap("Дигар", 6)
@@ -449,6 +462,8 @@ def gate():
     say("hidden again", texts()[:8])
     start()
     say("start after hiding", texts()[:8])
+    star(21)
+    say("right ID with the button", register(), texts()[:12])
 
 
 if WHAT == "gate":
