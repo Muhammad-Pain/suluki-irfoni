@@ -178,7 +178,7 @@ fun HadithDetailScreen(nav: NavHostController, collection: String, number: Int) 
             }
             Spacer(Modifier.height(12.dp))
             Text(h.tajik, style = MaterialTheme.typography.bodyLarge, color = SulukColors.Ivory)
-            tj.suluki.irfoni.presentation.encyclopedia.ReadAloudBar(h.title + ".\n" + h.tajik, "read_hd_${collection}_$number")
+            tj.suluki.irfoni.presentation.encyclopedia.ReadAloudBar("hd_${collection}_$number")
             Spacer(Modifier.height(10.dp))
             Text("Ровӣ ва манбаъ: ${h.source}", style = MaterialTheme.typography.bodySmall, color = SulukColors.GoldLight)
             if (h.lesson.isNotBlank()) {

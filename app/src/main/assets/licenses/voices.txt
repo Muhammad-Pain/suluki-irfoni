@@ -1,5 +1,5 @@
-Recordings of the stories (assets/stories/tj, assets/stories/ru) are synthetic speech. No person reads them.
+Recordings of the stories, articles and hadiths (assets/stories/tj, read, ru) are synthetic speech. No person reads them.
 
-Tajik: Piper voice fa_IR-ganji-medium (https://huggingface.co/rhasspy/piper-voices), data set released under CC0; Tajik phonemes by this project.
+Tajik: Silero v5_cis_base, speaker tgk_safarhuja (https://github.com/snakers4/silero-models), MIT License, Copyright (c) 2025-present Silero Team.
 Russian: Supertonic 3 by Supertone Inc. (https://github.com/supertone-inc/supertonic), code under the MIT License, model under the OpenRAIL-M License.
 Neither model is part of this app; only the finished recordings are.

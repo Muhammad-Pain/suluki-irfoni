@@ -51,7 +51,7 @@ Kotlin · Jetpack Compose (Material 3) · MVVM + Clean Architecture · Room · S
 - Матни арабии Бухорӣ ва Муслим: sunnah.com тавассути [hadith-json](https://github.com/AhmedBaset/hadith-json). Тарҷумаҳои тоҷикӣ — аз ҷониби мо.
 
 - Шрифтҳо: Scheherazade New (SIL), Alegreya (Huerta Tipográfica), Amiri (Khaled Hosny) — SIL Open Font License; матни иҷозатнома дар `app/src/main/assets/licenses`.
-- Овози қиссаҳо (`tools/voice`): тоҷикӣ — овози форсии [Piper](https://github.com/rhasspy/piper) «fa_IR-ganji» (маҷмӯа: CC0), ки фонемаҳои тоҷикиро мехонад; русӣ — [Supertonic 3](https://github.com/supertone-inc/supertonic). Ин сабти одам нест.
+- Овози қиссаҳо (`tools/voice`): тоҷикӣ — овози тоҷикии [Silero](https://github.com/snakers4/silero-models) «tgk_safarhuja» (`v5_cis_base`, MIT), низ барои мақолаҳо ва ҳадисҳои тарҷумашуда; русӣ — [Supertonic 3](https://github.com/supertone-inc/supertonic). Ин сабти одам нест.
 - Садоҳои тасбеҳ, оҳангҳо, донаҳо, манзараҳо ва расмҳои сабақҳо барои ҳамин барнома сохта шудаанд. Най, чанг ва дойра аз сабтҳои озоди (CC0) Versilian Studios — VSCO 2 CE ва VCSL навохта шудаанд (`tools/sound`); донаҳо ва манзараҳо — `tools/art`. Пайғамбарон ва фариштагон тасвир намешаванд — танҳо нур ва ном.
 
 ## Сохтан

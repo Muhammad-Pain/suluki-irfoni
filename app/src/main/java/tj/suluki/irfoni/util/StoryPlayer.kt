@@ -27,7 +27,7 @@ data class StoryPlay(
     val failed: Boolean = false,
 )
 
-/** Plays the recorded stories (assets/stories/tj and ru), with places to jump to, speed and a sleep timer. Main thread only. */
+/** Plays the recorded stories (assets/stories/tj and ru), articles and hadiths (assets/stories/read), with places to jump to, speed and a sleep timer. Main thread only. */
 class StoryPlayer(private val context: Context, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(StoryPlay())
     val state: StateFlow<StoryPlay> = _state.asStateFlow()

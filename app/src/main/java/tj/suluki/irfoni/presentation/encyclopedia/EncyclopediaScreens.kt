@@ -1,7 +1,7 @@
 package tj.suluki.irfoni.presentation.encyclopedia
 
 import androidx.compose.runtime.remember
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Headphones
 import tj.suluki.irfoni.presentation.components.ListenBar
 import androidx.compose.foundation.horizontalScroll
@@ -29,10 +29,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -172,7 +180,7 @@ fun ArticleScreen(nav: NavHostController, id: String) {
                     ListenBar(article.arabic, "art_${article.id}")
                 }
             }
-            ReadAloudBar(article.title + ".\n" + article.body, "read_${article.id}")
+            ReadAloudBar(article.id)
             OrnamentDivider()
             Text(article.body, style = MaterialTheme.typography.bodyLarge, color = SulukColors.Ivory)
             Spacer(Modifier.height(32.dp))
@@ -181,28 +189,57 @@ fun ArticleScreen(nav: NavHostController, id: String) {
 }
 
 
-/** «Гӯш кардан»: the phone reads a Tajik text aloud, like an audiobook. */
+/** «Гӯш кардан»: the recording of an article or a hadith (assets/stories/read/[id].ogg), with a time line while it is open. */
 @Composable
-fun ReadAloudBar(text: String, id: String) {
+fun ReadAloudBar(id: String) {
     val c = LocalAppContainer.current
-    val speaking by c.reader.speaking.collectAsStateWithLifecycle()
-    val voice by c.reader.voice.collectAsStateWithLifecycle()
-    val active = speaking == id
+    val assets = LocalContext.current.assets
+    val recorded = remember(id) { runCatching { assets.openFd("stories/$READ/$id.ogg").close() }.isSuccess }
+    if (!recorded) return
+    val play by c.storyPlayer.state.collectAsStateWithLifecycle()
+    val mine = play.id == id && play.lang == READ
+    var drag by remember(id) { mutableFloatStateOf(-1f) }
+    DisposableEffect(id) {
+        c.storyPlayer.setSpeed(c.stories.listen.value.speed)
+        onDispose { if (c.storyPlayer.state.value.let { it.id == id && it.lang == READ }) c.storyPlayer.stop() }
+    }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         tj.suluki.irfoni.presentation.components.ListenPill(
-            if (active) Icons.Filled.Stop else Icons.Filled.Headphones,
-            if (active) "Қатъ" else "Гӯш кардан (китоби овозӣ)",
-            active = active,
-        ) { if (active) c.reader.stop() else c.reader.speak(text, id) }
-        if (active && voice == "ru") {
-            Text(
-                "Дар телефон овози тоҷикӣ нест — бо овози русӣ хонда мешавад; талаффуз комил нест.",
-                style = MaterialTheme.typography.bodySmall,
-                color = SulukColors.Muted,
-            )
+            if (mine && play.playing) Icons.Filled.Pause else Icons.Filled.Headphones,
+            if (mine && play.playing) "Таваққуф" else if (mine && play.position in 1 until play.duration - 300) "Идома" else "Гӯш кардан (тоҷикӣ)",
+            active = mine && play.playing,
+        ) {
+            when {
+                mine && play.playing -> c.storyPlayer.pause()
+                mine && !play.failed && play.position < play.duration - 300 -> c.storyPlayer.resume()
+                else -> {
+                    c.speaker.stop()
+                    c.storyPlayer.play(id, READ)
+                }
+            }
+        }
+        if (mine && play.duration > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val at = if (drag >= 0f) (drag * play.duration).toInt() else play.position
+                Text(clockOf(at), style = MaterialTheme.typography.labelMedium, color = SulukColors.Muted)
+                Slider(
+                    value = (at / play.duration.toFloat()).coerceIn(0f, 1f),
+                    onValueChange = { drag = it },
+                    onValueChangeFinished = {
+                        if (drag >= 0f) c.storyPlayer.seek((drag * play.duration).toInt())
+                        drag = -1f
+                    },
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(32.dp),
+                    colors = SliderDefaults.colors(thumbColor = SulukColors.GoldLight, activeTrackColor = SulukColors.Gold, inactiveTrackColor = Color.White.copy(alpha = 0.14f)),
+                )
+                Text(clockOf(play.duration), style = MaterialTheme.typography.labelMedium, color = SulukColors.Muted)
+            }
         }
     }
 }
+
+private const val READ = "read"
+private fun clockOf(ms: Int): String = "${ms / 60000}:${((ms / 1000) % 60).toString().padStart(2, '0')}"
 
 /** Articles of one category (fiqh, books of the masters…). */
 @Composable

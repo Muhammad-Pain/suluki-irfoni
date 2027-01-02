@@ -170,7 +170,6 @@ fun SulukNavHost() {
     // Pronunciation audio belongs to the screen that started it: stop it when the screen changes.
     LaunchedEffect(backStack?.id) {
         container.speaker.stop()
-        container.reader.stop()
         if (container.speaker.quranOwner.value != null) {
             container.quranAudio.stop()
             container.speaker.quranOwner.value = null

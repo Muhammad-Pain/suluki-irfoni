@@ -314,6 +314,60 @@ def fresh():
                 say("effect", k, texts()[:12])
 
 
+
+def voice():
+    """The Tajik recordings: a story, an article and a hadith."""
+    def texts():
+        return [(t or d)[:90] for t, d, _ in nodes()]
+
+    def find(text, most=16):
+        for _ in range(most):
+            if any(text in (t, d) and b[3] < 0.9 * H for t, d, b in nodes()) and tap(text, 6):
+                return True
+            adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.8)), str(W // 2), str(int(H * 0.3)), "1500")
+            time.sleep(2.5)
+        say("NOT FOUND", text, texts()[:30])
+        return False
+
+    def sound(what):
+        a = adb("shell", "dumpsys", "audio")
+        say(what, len(re.findall(r"AudioPlaybackConfiguration[^\n]*state:started[^\n]*SPEECH", a)), "voices sound")
+
+    def home():
+        adb("shell", "am", "force-stop", PKG)
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        time.sleep(18)
+
+    time.sleep(15)
+    home()
+    if find("Қиссаҳо бо овоз") and tap("Қиссаи рӯз", 8) and tap("Гӯш кардан", 9):
+        sound("story")
+        say(texts()[-10:])
+    home()
+    if find("Роҳи наздикӣ") and tap("Гӯш кардан (тоҷикӣ)", 9):
+        sound("article")
+        say(texts()[:8])
+        tap("Таваққуф", 3)
+        sound("article, paused")
+        say(texts()[:8])
+        tap("Идома", 4)
+        sound("article, going on")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(4)
+        sound("after going back")
+    home()
+    if find("Ҳадисҳо"):
+        say(texts()[:20])
+        if find("Чиҳил ҳадиси Имом Нававӣ", 3):
+            say(texts()[:10])
+            xy(0.5, 0.45, 6)
+            if find("Гӯш кардан (тоҷикӣ)", 4):
+                sound("hadith")
+            say(texts()[:14])
+
+
+if WHAT == "voice":
+    voice()
 if WHAT == "new":
     fresh()
 if WHAT == "living":
