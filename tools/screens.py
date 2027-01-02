@@ -116,8 +116,11 @@ def register(wrong=False):
         number = str((int(number) + 1) % 100000000).zfill(8)
     tap("ID-ро ин ҷо нависед", 3)
     adb("shell", "input", "text", number)
-    time.sleep(2)
-    return tap("Сабт", 8)
+    time.sleep(4)
+    say("typed", number, "keyboard", re.findall(r"mInputShown=\w+", adb("shell", "dumpsys", "input_method"))[:1], [(t or d, b) for t, d, b in nodes()][:8])
+    done = tap("Сабт", 8)
+    say("after saving", [(t or d, b) for t, d, b in nodes()][:8])
+    return done
 
 
 if WHAT != "gate":
@@ -418,6 +421,9 @@ def gate():
     time.sleep(6)
     star(21)
     say("after 21 touches", texts())
+    for _ in range(3):
+        xy(0.07, 0.06, 1)
+    say("more touches do not close it", texts()[:3])
     shot("gate")
     say("wrong ID", register(wrong=True), texts())
     tap("Бекор", 3)
