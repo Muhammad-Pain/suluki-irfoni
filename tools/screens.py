@@ -116,7 +116,9 @@ def register(wrong=False, enter=False):
     if wrong:
         number = str((int(number) + 1) % 100000000).zfill(8)
     tap("ID-ро ин ҷо нависед", 4)
-    adb("shell", "input", "text", number)
+    for digit in number:
+        adb("shell", "input", "text", digit)
+        time.sleep(0.7)
     time.sleep(4)
     seen = [(t or d, b) for t, d, b in nodes()][:9]
     say("typed", number, seen or "no list of the screen while the keyboard is open")
@@ -446,16 +448,19 @@ def gate():
     say("right ID with the key of the keyboard", register(enter=True), texts()[:12])
     start()
     say("next start", texts()[:12])
-    tap("Дигар", 6)
-    for _ in range(6):
+    for y in (0.905, 0.93):  # «Дигар» in the lower panel; the living home page has no list of its texts
+        xy(0.9, y, 8)
         if any("Танзимот" in (t, d) for t, d, _ in nodes()):
             break
-        swipe(0.75, 0.35, 2)
-    tap("Танзимот", 6)
-    for _ in range(25):
-        if any(t.startswith("Пинҳон кардани") and b[3] < 0.95 * H for t, _, b in nodes()):
+    say("more page", texts()[:6])
+    for _ in range(4):
+        if tap("Танзимот", 6):
             break
-        swipe(0.8, 0.3, 2)
+        swipe(0.35, 0.75, 2)
+    for _ in range(25):
+        if any(t.startswith("Пинҳон кардани") and b[3] < 0.9 * H for t, _, b in nodes()):
+            break
+        swipe(0.8, 0.4, 2)
     tap("Пинҳон кардани «Сулуки Ирфонӣ»", 4)
     say("ask", texts())
     tap("Пинҳон", 8)
