@@ -457,10 +457,13 @@ def gate():
         if tap("Танзимот", 6):
             break
         swipe(0.35, 0.75, 2)
-    for _ in range(25):
-        if any(t.startswith("Пинҳон кардани") and b[3] < 0.9 * H for t, _, b in nodes()):
+    for n in range(45):
+        seen = nodes()
+        if any(t.startswith("Пинҳон кардани") and b[3] < 0.95 * H for t, _, b in seen):
             break
-        swipe(0.8, 0.4, 2)
+        say("scroll", n, [(t or d)[:24] for t, d, _ in seen][2:4], [(t or d)[:24] for t, d, _ in seen][-1:])
+        adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.8)), str(W // 2), str(int(H * 0.25)), "1200")
+        time.sleep(1.5)
     tap("Пинҳон кардани «Сулуки Ирфонӣ»", 4)
     say("ask", texts())
     tap("Пинҳон", 8)
