@@ -138,10 +138,24 @@ def register(wrong=False, enter=False):
     return tap("Сабт", 8)
 
 
+def fate():
+    """Why the app is not on the screen: stopped by the phone, no answer, or a mistake."""
+    say("alive", adb("shell", "pidof", PKG).strip() or "no", re.findall(r"topResumedActivity[^\n]*", adb("shell", "dumpsys", "activity", "activities"))[:1])
+    for line in adb("logcat", "-d", "-b", "events", "-b", "system", "-b", "main").split("\n"):
+        if re.search(r"am_anr|am_kill|am_proc_died|am_crash|ANR in|wm_finish_activity|lowmemorykiller|FATAL", line) and "suluki" in line:
+            say("  ", line[:260])
+
+
 if WHAT != "gate":
     time.sleep(10)
-    if star():
-        say("door", register())
+    for attempt in range(3):
+        if not star():
+            break
+        say("door", attempt, register(enter=True))
+        fate()
+        if any(d == "Ситора" for _, d, _ in nodes()) or PKG not in adb("shell", "dumpsys", "activity", "activities").split("topResumedActivity")[-1][:200]:
+            adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+            time.sleep(15)
 
 
 def living():
